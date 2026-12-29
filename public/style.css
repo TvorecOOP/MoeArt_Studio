@@ -1,0 +1,8 @@
+﻿body { margin:0; font-family:sans-serif; background:#121212; color:#fff; }
+main { max-width:760px; margin:40px auto; padding:20px; }
+input, textarea, button { font-size:16px; }
+input, textarea { width:100%; box-sizing:border-box; background:#1e1e1e; color:#fff; border:1px solid #333; border-radius:8px; padding:12px; margin-bottom:10px; }
+textarea { min-height:80px; }
+button { width:100%; padding:14px; margin-top:8px; background:#f38020; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer; }
+button:disabled { background:#555; }
+img#result { width:100%; margin-top:16px; border-radius:8px; display:none; }

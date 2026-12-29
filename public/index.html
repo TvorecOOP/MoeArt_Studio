@@ -1,0 +1,28 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoeArt Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main>
+    <h1>MoeArt Studio</h1>
+    <section id="login-section">
+      <input id="login" placeholder="Логин" />
+      <input id="password" type="password" placeholder="Пароль" />
+      <button id="btn-login">Войти</button>
+      <div id="login-status"></div>
+    </section>
+    <section id="app-section" hidden>
+      <textarea id="prompt" placeholder="Positive prompt"></textarea>
+      <textarea id="negative" placeholder="Negative prompt"></textarea>
+      <button id="btn-generate">Сгенерировать</button>
+      <div id="gen-status"></div>
+      <img id="result" />
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
