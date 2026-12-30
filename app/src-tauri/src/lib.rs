@@ -336,10 +336,29 @@ async fn interrupt_comfy() -> Result<String, String> {
 }
 
 #[tauri::command]
+async fn get_sampler_info() -> Result<Value, String> {
+    let client = Client::builder().timeout(Duration::from_secs(3)).build().map_err(|e| e.to_string())?;
+    let base = "http://127.0.0.1:8188";
+    let resp: Value = client
+        .get(format!("{}/object_info/KSamplerAdvanced", base))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let samplers = resp["KSamplerAdvanced"]["input"]["required"]["sampler_name"][0].clone();
+    let schedulers = resp["KSamplerAdvanced"]["input"]["required"]["scheduler"][0].clone();
+    Ok(json!({ "samplers": samplers, "schedulers": schedulers }))
+}
+
+#[tauri::command]
 async fn get_models() -> Result<Vec<String>, String> {
     let client = Client::builder().timeout(Duration::from_secs(3)).build().map_err(|e| e.to_string())?;
+    let base = "http://127.0.0.1:8188";
     let resp: Value = client
-        .get("http://127.0.0")
+        .get(format!("{}/object_info/CheckpointLoaderSimple", base))
         .send()
         .await
         .map_err(|e| e.to_string())?
@@ -359,7 +378,19 @@ async fn get_models() -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
-async fn generate_direct(prompt: String, negative: String, model: Option<String>, width: Option<u64>, height: Option<u64>, batch_size: Option<u64>, steps: Option<u64>) -> Result<Vec<String>, String> {
+async fn generate_direct(
+    prompt: String,
+    negative: String,
+    model: Option<String>,
+    width: Option<u64>,
+    height: Option<u64>,
+    batch_size: Option<u64>,
+    steps: Option<u64>,
+    cfg: Option<f64>,
+    sampler: Option<String>,
+    scheduler: Option<String>,
+    seed: Option<i64>,
+) -> Result<Value, String> {
     push_log("INFO", "WORK", "Загрузка графа sdxl_simple_example.json...");
 
     let wf_path = if Path::new("sdxl_simple_example.json").exists() {
@@ -385,9 +416,12 @@ async fn generate_direct(prompt: String, negative: String, model: Option<String>
     if let Some(v) = wf.get_mut("7").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("text")) { *v = json!(negative); }
     if let Some(v) = wf.get_mut("16").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("text")) { *v = json!(negative); }
 
-    let seed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos() as u64 % 1_000_000_000_000;
+    let actual_seed: u64 = match seed {
+        Some(s) if s >= 0 => s as u64,
+        _ => SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos() as u64 % 1_000_000_000_000,
+    };
     if let Some(v) = wf.get_mut("10").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("noise_seed")) {
-        *v = json!(seed);
+        *v = json!(actual_seed);
     }
 
     if let Some(ref m) = model {
@@ -396,6 +430,7 @@ async fn generate_direct(prompt: String, negative: String, model: Option<String>
             if let Some(v) = wf.get_mut("12").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("ckpt_name")) { *v = json!(m); }
         }
     }
+
     let w = width.unwrap_or(832);
     let h = height.unwrap_or(1216);
     let bs = batch_size.unwrap_or(1).max(1);
@@ -403,15 +438,25 @@ async fn generate_direct(prompt: String, negative: String, model: Option<String>
     if let Some(v) = wf.get_mut("5").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("height")) { *v = json!(h); }
     if let Some(v) = wf.get_mut("5").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("batch_size")) { *v = json!(bs); }
 
-        let st = steps.unwrap_or(28).clamp(5, 60);
+    let st = steps.unwrap_or(28).clamp(5, 60);
     if let Some(v) = wf.get_mut("20").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("value")) { *v = json!(st); }
     if let Some(v) = wf.get_mut("21").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("value")) { *v = json!(st); }
-    if let Some(v) = wf.get_mut("10").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("steps")) { *v = json!(st); }
-    if let Some(v) = wf.get_mut("10").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("end_at_step")) { *v = json!(st); }
-    if let Some(v) = wf.get_mut("11").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("steps")) { *v = json!(st); }
-    if let Some(v) = wf.get_mut("11").and_then(|n| n.get_mut("inputs")).and_then(|i| i.get_mut("end_at_step")) { *v = json!(st); }
 
-    push_log("INFO", "PARAMS", format!("{}x{} | Шаги: {} | Кол-во: {} | Seed: {} | Модель: {}", w, h, st, bs, seed, model.as_deref().unwrap_or("по умолчанию")));
+    let cfg_val = cfg.unwrap_or(5.0).clamp(1.0, 20.0);
+    let smp_val = sampler.unwrap_or_else(|| "euler_ancestral".into());
+    let sch_val = scheduler.unwrap_or_else(|| "normal".into());
+
+    for node_id in ["10", "11"] {
+        if let Some(inputs) = wf.get_mut(node_id).and_then(|n| n.get_mut("inputs")) {
+            inputs["steps"] = json!(st);
+            inputs["end_at_step"] = json!(st);
+            inputs["cfg"] = json!(cfg_val);
+            inputs["sampler_name"] = json!(smp_val);
+            inputs["scheduler"] = json!(sch_val);
+        }
+    }
+
+    push_log("INFO", "PARAMS", format!("{}x{} | Шаги: {} | CFG: {:.1} | {}/{} | Seed: {}", w, h, st, cfg_val, smp_val, sch_val, actual_seed));
 
     let client = Client::builder().timeout(Duration::from_secs(600)).build().map_err(|e| e.to_string())?;
     let comfy_url = "http://127.0.0.1:8188";
@@ -487,7 +532,7 @@ async fn generate_direct(prompt: String, negative: String, model: Option<String>
                 let b64 = general_purpose::STANDARD.encode(&bytes);
                 results_b64.push(format!("data:image/png;base64,{}", b64));
             }
-            return Ok(results_b64);
+            return Ok(json!({ "images": results_b64, "seed": actual_seed }));
         }
         if i % 3 == 0 {
             push_log("WAIT", "GPU", format!("Сэмплирование KSampler... {} сек", i));
@@ -497,6 +542,7 @@ async fn generate_direct(prompt: String, negative: String, model: Option<String>
     push_log("ERR", "TIME", "Таймаут ожидания (300 сек)");
     Err("Таймаут генерации".into())
 }
+
 
 pub fn run() {
     push_log("INFO", "BOOT", "Инициализация ядра MoeArt Studio v0.1.0...");
@@ -521,7 +567,8 @@ pub fn run() {
             get_ui_settings,
             save_ui_settings,
             get_vram_gb,
-            interrupt_comfy
+            interrupt_comfy,
+            get_sampler_info
         ])
         .setup(|_app| {
             push_log("INFO", "NET", "Запуск фонового LAN-сервера (порт 8000)...");

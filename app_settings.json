@@ -2,15 +2,29 @@
   "comfy_exe": "E:\\Programs\\Comfy Desktop\\Comfy Desktop.exe",
   "ui": {
     "batchSize": 1,
-    "lastModel": "",
+    "cfgByModel": {
+      "waiNSFWIllustrious_v140.safetensors": 5
+    },
+    "lastModel": "waiNSFWIllustrious_v140.safetensors",
     "resByModel": {
       "__default__": {
         "height": 1216,
         "width": 832
+      },
+      "waiNSFWIllustrious_v140.safetensors": {
+        "height": 1216,
+        "width": 832
       }
     },
+    "samplerByModel": {
+      "waiNSFWIllustrious_v140.safetensors": "euler_ancestral"
+    },
+    "schedulerByModel": {
+      "waiNSFWIllustrious_v140.safetensors": "normal"
+    },
     "stepsByModel": {
-      "__default__": 28
+      "__default__": 28,
+      "waiNSFWIllustrious_v140.safetensors": 28
     }
   }
 }
