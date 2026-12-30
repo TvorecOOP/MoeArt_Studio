@@ -1,287 +1,16 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MoeArt Studio</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
-    ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-
-    body {
-      background: #0b0d11; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif;
-      height: 100vh; width: 100vw; overflow: hidden; display: flex; flex-direction: column;
-    }
-    header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 20px; background: #12151c; border-bottom: 1px solid #1e2330; flex-shrink: 0;
-    }
-    .header-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    h1 { font-size: 19px; font-weight: 700; color: #f8fafc; }
-
-    button {
-      border: none; border-radius: 7px; color: #fff; font-weight: 600; font-size: 13px;
-      cursor: pointer; padding: 8px 15px; transition: background 0.15s, opacity 0.15s, border-color 0.15s;
-    }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-green { background: #166534; border: 1px solid #22c55e44; }
-    .btn-green:hover:not(:disabled) { background: #15803d; }
-    .btn-red { background: #991b1b; border: 1px solid #ef444444; }
-    .btn-red:hover:not(:disabled) { background: #b91c1c; }
-    .btn-wait { background: #854d0e; border: 1px solid #eab30844; cursor: wait; }
-    .btn-sec { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; }
-    .btn-sec:hover:not(:disabled) { background: #293548; }
-    .btn-primary {
-      width: 100%; padding: 12px; font-size: 14px;
-      background: linear-gradient(135deg, #ea580c, #d97706);
-      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.25);
-    }
-    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #f97316, #f59e0b); }
-    .btn-stop-gen {
-      width: 100%; padding: 12px; font-size: 14px;
-      background: linear-gradient(135deg, #b91c1c, #991b1b);
-      box-shadow: 0 4px 14px rgba(185, 28, 28, 0.3);
-    }
-    .btn-stop-gen:hover:not(:disabled) { background: linear-gradient(135deg, #dc2626, #b91c1c); }
-
-    .exe-badge {
-      font-family: 'Cascadia Code', monospace; font-size: 12px; color: #94a3b8;
-      background: #0b0d11; padding: 7px 12px; border-radius: 6px; border: 1px solid #1e2330;
-      max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-
-    .shell { flex: 1; display: flex; min-height: 0; width: 100%; position: relative; }
-    .drawer-wrap { display: flex; align-items: center; position: relative; flex-shrink: 0; z-index: 10; }
-    .side-drawer {
-      width: 280px; height: 100%; background: #12151c; border-right: 1px solid #1e2330;
-      padding: 14px; display: flex; flex-direction: column; gap: 13px; overflow-y: auto;
-    }
-    .side-drawer.collapsed { display: none; }
-
-    .drawer-handle {
-      width: 14px; height: 100%; padding: 0;
-      background: rgba(255, 255, 255, 0.015);
-      border: none; border-right: 1px solid rgba(255, 255, 255, 0.04);
-      border-radius: 0 10px 10px 0;
-      color: rgba(148, 163, 184, 0.35);
-      font-size: 13px; font-weight: 600;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s;
-    }
-    .drawer-handle:hover {
-      background: rgba(255, 255, 255, 0.055);
-      border-right-color: rgba(249, 115, 22, 0.35);
-      color: #f97316;
-    }
-
-    .drawer-title {
-      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
-      color: #94a3b8; padding-bottom: 8px; border-bottom: 1px solid #1e2330;
-    }
-    .control-group { display: flex; flex-direction: column; gap: 6px; }
-    .field-label { font-size: 12px; font-weight: 600; color: #94a3b8; display: block; }
-
-    select, input[type="number"] {
-      width: 100%; background: #0b0d11; border: 1px solid #262c3a; border-radius: 7px;
-      color: #f1f5f9; padding: 8px 10px; font-family: inherit; font-size: 12px; outline: none;
-    }
-    select:focus, input[type="number"]:focus { border-color: #ea580c; }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-
-    .vram-warn {
-      font-size: 11px; color: #facc15; background: rgba(250, 204, 21, 0.08);
-      border: 1px solid rgba(250, 204, 21, 0.25); border-radius: 6px;
-      padding: 6px 8px; line-height: 1.35; margin-top: 2px; display: none;
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none; width: 100%; height: 5px;
-      background: #1e293b; border-radius: 99px; outline: none; margin: 6px 0;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
-      background: #f97316; cursor: pointer; box-shadow: 0 0 8px rgba(249, 115, 22, 0.5);
-    }
-
-    .res-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .steps-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .preset-btn {
-      background: #181d27; border: 1px solid #262c3a; color: #cbd5e1;
-      font-size: 11px; padding: 7px 6px; border-radius: 6px; text-align: center; line-height: 1.3;
-    }
-    .preset-btn:hover { background: #1e293b; border-color: #475569; }
-    .preset-btn.active { background: #ea580c22; border-color: #ea580c; color: #fb923c; }
-
-    .res-inputs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-top: 4px; }
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .seed-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
-    .icon-btn {
-      padding: 7px 10px; font-size: 13px; background: #181d27;
-      border: 1px solid #262c3a; color: #cbd5e1; border-radius: 7px; line-height: 1;
-    }
-    .icon-btn:hover { background: #1e293b; border-color: #475569; }
-    .icon-btn.locked { background: #ea580c22; border-color: #ea580c; color: #fb923c; }
-
-    .main-grid {
-      flex: 1; display: grid; grid-template-columns: 350px 1fr; grid-template-rows: 1fr 225px;
-      gap: 12px; padding: 12px 12px 12px 8px; min-width: 0; min-height: 0;
-    }
-    .panel {
-      background: #12151c; border: 1px solid #1e2330; border-radius: 10px;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
-    }
-    textarea {
-      width: 100%; background: #0b0d11; border: 1px solid #262c3a; border-radius: 8px;
-      color: #f1f5f9; padding: 10px 12px; font-family: inherit; font-size: 13px;
-      line-height: 1.45; resize: none; outline: none;
-    }
-    textarea:focus { border-color: #ea580c; }
-    #prompt { flex: 1.4; min-height: 95px; }
-    #negative { flex: 1; min-height: 75px; }
-
-    .preview-box {
-      background: #12151c; border: 1px solid #1e2330; border-radius: 10px; padding: 14px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; min-height: 0;
-    }
-    .results-grid {
-      width: 100%; height: 100%; display: none; gap: 10px;
-      align-items: center; justify-items: center; overflow-y: auto;
-    }
-    .results-grid.single { display: flex; justify-content: center; align-items: center; }
-    .results-grid.multi { display: grid; grid-template-columns: repeat(2, 1fr); align-content: start; }
-    .results-grid img {
-      max-width: 100%; max-height: 100%; width: auto; height: auto;
-      object-fit: contain; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-    }
-    .results-grid.multi img { max-height: 340px; }
-
-    .logs-row { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; }
-    .terminal {
-      background: #090b0e; border: 1px solid #1e2330; border-radius: 10px;
-      display: flex; flex-direction: column; overflow: hidden; font-family: 'Cascadia Code', monospace;
-    }
-    .terminal-header {
-      background: #12151c; padding: 6px 12px; border-bottom: 1px solid #1e2330;
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 11px; color: #94a3b8; font-weight: 600; flex-shrink: 0;
-    }
-    .terminal-body {
-      flex: 1; overflow-y: auto; padding: 8px 12px; font-size: 12px;
-      line-height: 1.5; white-space: pre-wrap; word-break: break-word;
-    }
-    .btn-mini { padding: 3px 9px; font-size: 11px; background: #1e293b; color: #cbd5e1; border-radius: 5px; }
-    .btn-mini:hover { background: #334155; }
-    .log-line { margin-bottom: 2px; }
-    .lvl-INFO { color: #38bdf8; } .lvl-OK { color: #4ade80; font-weight: bold; }
-    .lvl-WARN { color: #facc15; } .lvl-ERR { color: #f87171; font-weight: bold; }
-    .lvl-WAIT { color: #c084fc; } .lvl-NET { color: #2dd4bf; }
-    #comfy-log { color: #cbd5e1; }
-    .lightbox {
-      position: fixed; inset: 0; z-index: 9999;
-      background: rgba(7, 9, 13, 0.92);
-      backdrop-filter: blur(8px);
-      display: none; flex-direction: column;
-      align-items: center; justify-content: center;
-      padding: 20px; gap: 14px;
-    }
-    .lightbox.open { display: flex; }
-    .lightbox-close {
-      position: absolute; top: 16px; right: 20px;
-      background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
-      width: 36px; height: 36px; padding: 0; border-radius: 50%;
-      font-size: 16px; display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-    }
-    .lightbox-close:hover { background: #334155; color: #fff; }
-    .lightbox-img-wrap {
-      flex: 1; min-height: 0; width: 100%;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .lightbox-img-wrap img {
-      max-width: 92vw; max-height: 74vh;
-      object-fit: contain; border-radius: 10px;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
-    }
-    .lightbox-bar {
-      width: 100%; max-width: 1040px;
-      background: #12151c; border: 1px solid #262d3d; border-radius: 10px;
-      padding: 12px 16px; display: flex; align-items: center;
-      justify-content: space-between; gap: 14px; flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-    .meta-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .meta-pill {
-      background: #0b0d11; border: 1px solid #1e2330; border-radius: 6px;
-      padding: 5px 10px; font-size: 12px; color: #cbd5e1;
-    }
-    .meta-pill span { color: #64748b; margin-right: 4px; }
-    .meta-pill b { color: #f8fafc; font-weight: 600; }
-    .right-drawer {
-      width: 340px; height: 100%; background: #12151c; border-left: 1px solid #1e2330;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
-    }
-    .right-drawer.collapsed { display: none; }
-    .drawer-handle-right {
-      width: 14px; height: 100%; padding: 0;
-      background: rgba(255, 255, 255, 0.015);
-      border: none; border-left: 1px solid rgba(255, 255, 255, 0.04);
-      border-radius: 10px 0 0 10px;
-      color: rgba(148, 163, 184, 0.35);
-      font-size: 13px; font-weight: 600;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s;
-    }
-    .drawer-handle-right:hover {
-      background: rgba(255, 255, 255, 0.055);
-      border-left-color: rgba(249, 115, 22, 0.35);
-      color: #f97316;
-    }
-    .gal-toolbar { display: flex; gap: 6px; align-items: center; }
-    .gal-path-bar {
-      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
-      background: #0b0d11; border: 1px solid #1e2330; border-radius: 6px;
-      padding: 5px 8px; font-size: 11px; color: #94a3b8;
-    }
-    .crumb { cursor: pointer; color: #cbd5e1; font-weight: 600; }
-    .crumb:hover { color: #f97316; text-decoration: underline; }
-    .gal-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
-    .gal-folders { display: flex; flex-direction: column; gap: 4px; }
-    .folder-item {
-      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
-      background: #181d27; border: 1px solid #262c3a; border-radius: 7px;
-      font-size: 12px; font-weight: 600; color: #f8fafc; cursor: pointer;
-    }
-    .folder-item:hover { background: #1e293b; border-color: #475569; }
-    .folder-item.fav { color: #f87171; border-color: rgba(248, 113, 113, 0.25); }
-    .folder-item.fav:hover { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.45); }
-    .gal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .gal-card {
-      position: relative; background: #0b0d11; border: 1px solid #1e2330;
-      border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 4; cursor: zoom-in;
-    }
-    .gal-card:hover { border-color: #f97316; }
-    .gal-card.cut { opacity: 0.45; border-style: dashed; border-color: #facc15; }
-    .gal-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .ctx-menu {
-      position: fixed; z-index: 100000; background: #161b24; border: 1px solid #334155;
-      border-radius: 8px; padding: 4px; min-width: 165px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7); display: none; flex-direction: column; gap: 2px;
-    }
-    .ctx-menu.open { display: flex; }
-    .ctx-item {
-      background: transparent; border: none; border-radius: 5px; padding: 7px 10px;
-      text-align: left; font-size: 12px; font-weight: 500; color: #e2e8f0; cursor: pointer;
-    }
-    .ctx-item:hover { background: #263042; }
-    .ctx-item.danger { color: #f87171; }
-    .ctx-item.danger:hover { background: rgba(248, 113, 113, 0.15); }
-  </style>
-</head><body>
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/drawers.css" />
+  <link rel="stylesheet" href="/css/workspace.css" />
+  <link rel="stylesheet" href="/css/gallery.css" />
+  <link rel="stylesheet" href="/css/lightbox.css" />
+</head>
+<body>
   <header>
     <div class="header-left">
       <h1>MoeArt Studio</h1>
@@ -301,106 +30,8 @@
   </header>
 
   <div class="shell">
-    <div class="drawer-wrap">
-      <aside id="drawer-params" class="side-drawer">
-        <div class="drawer-title">Параметры генерации</div>
-
-        <div class="control-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="field-label" for="model-select">Модель (Checkpoint)</label>
-            <button id="btn-refresh-models" class="btn-mini" title="Обновить список моделей">↻</button>
-          </div>
-          <select id="model-select">
-            <option value="">Ожидание списка моделей...</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <label class="field-label">Пресеты разрешения (SDXL)</label>
-          <div class="res-presets">
-            <button type="button" class="preset-btn active" data-w="832" data-h="1216">832 × 1216<br><span style="color:#64748b">Вертикаль</span></button>
-            <button type="button" class="preset-btn" data-w="1024" data-h="1024">1024 × 1024<br><span style="color:#64748b">Квадрат</span></button>
-            <button type="button" class="preset-btn" data-w="1216" data-h="832">1216 × 832<br><span style="color:#64748b">Горизонталь</span></button>
-            <button type="button" class="preset-btn" data-w="768" data-h="1344">768 × 1344<br><span style="color:#64748b">Портрет 9:16</span></button>
-          </div>
-          <div class="res-inputs">
-            <div>
-              <span style="font-size:10px; color:#64748b; display:block; margin-bottom:3px;">Ширина</span>
-              <input id="inp-width" type="number" value="832" step="64" min="256" max="2048" />
-            </div>
-            <span style="color:#64748b; padding-top:16px;">×</span>
-            <div>
-              <span style="font-size:10px; color:#64748b; display:block; margin-bottom:3px;">Высота</span>
-              <input id="inp-height" type="number" value="1216" step="64" min="256" max="2048" />
-            </div>
-          </div>
-        </div>
-
-        <div class="control-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="field-label" for="inp-batch">Количество генераций</label>
-            <span id="vram-hint" style="font-size:11px; color:#64748b;">VRAM: авто</span>
-          </div>
-          <input id="inp-batch" type="number" value="1" min="1" max="100" step="1" />
-          <div id="batch-warn" class="vram-warn"></div>
-        </div>
-
-        <div class="control-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="field-label" for="inp-steps">Качество проработки</label>
-            <span id="steps-val" style="font-size:12px; font-weight:700; color:#fb923c;">28</span>
-          </div>
-          <input id="inp-steps" type="range" value="28" min="10" max="50" step="1" />
-          <div class="steps-presets">
-            <button type="button" class="preset-btn step-preset" data-s="18">18<br><span style="color:#64748b">Быстро</span></button>
-            <button type="button" class="preset-btn step-preset active" data-s="28">28<br><span style="color:#64748b">Стандарт</span></button>
-            <button type="button" class="preset-btn step-preset" data-s="36">36<br><span style="color:#64748b">Детали</span></button>
-          </div>
-        </div>
-
-        <div class="control-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="field-label" for="inp-cfg">Точность запроса (CFG)</label>
-            <span id="cfg-val" style="font-size:12px; font-weight:700; color:#fb923c;">5.0</span>
-          </div>
-          <input id="inp-cfg" type="range" value="5" min="1" max="12" step="0.5" />
-        </div>
-
-        <div class="two-col">
-          <div class="control-group">
-            <label class="field-label" for="sel-sampler">Сэмплер</label>
-            <select id="sel-sampler">
-              <option value="euler_ancestral">euler_ancestral</option>
-            </select>
-          </div>
-          <div class="control-group">
-            <label class="field-label" for="sel-scheduler">Планировщик</label>
-            <select id="sel-scheduler">
-              <option value="normal">normal</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="control-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="field-label" for="inp-seed">Зерно генерации (Seed)</label>
-            <span id="seed-mode-hint" style="font-size:11px; color:#64748b;">Случайное</span>
-          </div>
-          <div class="seed-row">
-            <input id="inp-seed" type="number" placeholder="Случайно (-1)" value="" />
-            <button type="button" id="btn-seed-rand" class="icon-btn" title="Случайный сид">🎲</button>
-            <button type="button" id="btn-seed-lock" class="icon-btn" title="Зафиксировать текущий сид">🔓</button>
-          </div>
-        </div>
-
-        <div style="margin-top:auto; padding-top:10px; border-top:1px solid #1e2330; display:flex; flex-direction:column; gap:6px;">
-          <button type="button" id="btn-copy-cfg" class="btn-sec" style="width:100%; font-size:12px; padding:8px;">📋 Копировать конфигурацию</button>
-          <button type="button" id="btn-copy-vars" class="btn-sec" style="width:100%; font-size:12px; padding:8px;">📑 Копировать все вариации</button>
-        </div>
-      </aside>
-
-      <button id="btn-drawer-handle" class="drawer-handle" title="Свернуть или развернуть панель параметров">‹</button>
-    </div>
+    <button id="btn-drawer-handle" class="screen-edge-handle left" title="Свернуть или развернуть панель параметров">‹</button>
+    <div id="slot-left-drawer" class="drawer-wrap"></div>
 
     <div class="main-grid">
       <div class="panel">
@@ -429,46 +60,18 @@
           </div>
           <div id="log" class="terminal-body"></div>
         </div>
-
         <div class="terminal">
           <div class="terminal-header">
             <span>КОНСОЛЬ // СЕРВЕР COMFYUI И ВИДЕОКАРТА</span>
             <button id="btn-copy-comfy" class="btn-mini">Копировать</button>
           </div>
           <div id="comfy-log" class="terminal-body"></div>
-                </div>
+        </div>
       </div>
     </div>
 
-    <div class="drawer-wrap">
-      <button id="btn-right-handle" class="drawer-handle-right" title="Свернуть или развернуть историю генераций">›</button>
-      <aside id="drawer-history" class="right-drawer">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #1e2330;">
-          <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8;">История генераций</span>
-          <button type="button" id="btn-gal-refresh" class="btn-mini" title="Обновить папку">↻</button>
-        </div>
-
-        <div class="gal-toolbar">
-          <button type="button" id="btn-gal-back" class="btn-mini" title="На уровень выше" disabled>⬅ Назад</button>
-          <button type="button" id="btn-gal-new-folder" class="btn-mini" style="flex:1;">📁 + Папка</button>
-          <button type="button" id="btn-gal-paste" class="btn-mini" style="display:none; background:#854d0e; color:#fef08a;">📋 Вставить</button>
-        </div>
-
-        <div id="gal-new-folder-box" style="display:none; gap:6px;">
-          <input id="inp-new-folder" type="text" placeholder="Имя новой папки..." style="padding:6px 8px; font-size:12px;" />
-          <button type="button" id="btn-create-folder-ok" class="btn-mini" style="background:#166534; color:#fff;">ОК</button>
-          <button type="button" id="btn-create-folder-cancel" class="btn-mini">✕</button>
-        </div>
-
-        <div id="gal-breadcrumbs" class="gal-path-bar"></div>
-
-        <div class="gal-scroll">
-          <div id="gal-folders" class="gal-folders"></div>
-          <div id="gal-grid" class="gal-grid"></div>
-          <div id="gal-empty" style="color:#475569; font-size:12px; text-align:center; padding:20px 0; display:none;">Папка пуста</div>
-        </div>
-      </aside>
-    </div>
+    <div id="slot-right-drawer" class="drawer-wrap"></div>
+    <button id="btn-right-handle" class="screen-edge-handle right" title="Свернуть или развернуть историю генераций">›</button>
   </div>
 
   <div id="gal-ctx-menu" class="ctx-menu">
@@ -477,17 +80,6 @@
     <button type="button" id="ctx-del" class="ctx-item danger">🗑 Удалить</button>
   </div>
 
-  <div id="lightbox" class="lightbox">
-    <button type="button" id="lb-close" class="lightbox-close" title="Закрыть (Esc)">✕</button>
-    <div id="lb-img-area" class="lightbox-img-wrap">
-      <img id="lb-img" />
-    </div>
-    <div class="lightbox-bar">
-      <div id="lb-meta" class="meta-tags"></div>
-      <button type="button" id="lb-repeat" class="btn-primary" style="width:auto; padding:9px 18px; font-size:13px;">🔁 Повторить (кроме модели)</button>
-    </div>
-  </div>
-
-  <script src="/app.js"></script>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>

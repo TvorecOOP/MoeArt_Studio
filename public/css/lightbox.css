@@ -1,0 +1,27 @@
+﻿.lightbox {
+  position: fixed; inset: 0; z-index: 99999; background: rgba(7, 9, 13, 0.94);
+  backdrop-filter: blur(8px); display: none; flex-direction: column;
+  align-items: center; justify-content: center; padding: 16px; gap: 12px; user-select: none;
+}
+.lightbox.open { display: flex; }
+.lightbox-top { position: absolute; top: 16px; right: 20px; z-index: 20; display: flex; align-items: center; gap: 8px; }
+.lb-zoom-pill { background: #12151c; border: 1px solid #262d3d; color: #94a3b8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.lb-zoom-pill:hover { color: #f8fafc; border-color: #475569; }
+.lightbox-close {
+  background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+  width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.lightbox-close:hover { background: #334155; color: #fff; }
+.lightbox-img-wrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: grab; position: relative; }
+.lightbox-img-wrap.grabbing { cursor: grabbing; }
+.lightbox-img-wrap img { max-width: 90vw; max-height: 75vh; object-fit: contain; border-radius: 10px; box-shadow: 0 16px 48px rgba(0,0,0,0.75); transform-origin: center center; will-change: transform; }
+.lightbox-bar {
+  width: 100%; max-width: 1080px; z-index: 20; background: #12151c; border: 1px solid #262d3d;
+  border-radius: 10px; padding: 11px 16px; display: flex; align-items: center;
+  justify-content: space-between; gap: 14px; flex-wrap: wrap; flex-shrink: 0;
+}
+.meta-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meta-pill { background: #0b0d11; border: 1px solid #1e2330; border-radius: 6px; padding: 5px 10px; font-size: 12px; color: #cbd5e1; }
+.meta-pill span { color: #64748b; margin-right: 4px; }
+.meta-pill b { color: #f8fafc; font-weight: 600; }

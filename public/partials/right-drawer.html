@@ -1,0 +1,26 @@
+﻿<aside id="drawer-history" class="right-drawer">
+  <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #1e2330;">
+    <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8;">История генераций</span>
+    <button type="button" id="btn-gal-refresh" class="btn-mini" title="Обновить папку">↻</button>
+  </div>
+
+  <div class="gal-toolbar">
+    <button type="button" id="btn-gal-back" class="btn-mini" title="На уровень выше" disabled>⬅ Назад</button>
+    <button type="button" id="btn-gal-new-folder" class="btn-mini" style="flex:1;">📁 + Папка</button>
+    <button type="button" id="btn-gal-paste" class="btn-mini" style="display:none; background:#854d0e; color:#fef08a;">📋 Вставить</button>
+  </div>
+
+  <div id="gal-new-folder-box" style="display:none; gap:6px;">
+    <input id="inp-new-folder" type="text" placeholder="Имя новой папки..." style="padding:6px 8px; font-size:12px;" />
+    <button type="button" id="btn-create-folder-ok" class="btn-mini" style="background:#166534; color:#fff;">ОК</button>
+    <button type="button" id="btn-create-folder-cancel" class="btn-mini">✕</button>
+  </div>
+
+  <div id="gal-breadcrumbs" class="gal-path-bar"></div>
+
+  <div class="gal-scroll">
+    <div id="gal-folders" class="gal-folders"></div>
+    <div id="gal-grid" class="gal-grid"></div>
+    <div id="gal-empty" style="color:#475569; font-size:12px; text-align:center; padding:20px 0; display:none;">Папка пуста</div>
+  </div>
+</aside>

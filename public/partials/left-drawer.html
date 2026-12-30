@@ -1,0 +1,92 @@
+﻿<aside id="drawer-params" class="side-drawer">
+  <div class="drawer-title">Параметры генерации</div>
+
+  <div class="control-group">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label class="field-label" for="model-select">Модель (Checkpoint)</label>
+      <button id="btn-refresh-models" class="btn-mini" title="Обновить список моделей">↻</button>
+    </div>
+    <select id="model-select">
+      <option value="">Ожидание списка моделей...</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label class="field-label">Пресеты разрешения (SDXL)</label>
+    <div class="res-presets">
+      <button type="button" class="preset-btn active" data-w="832" data-h="1216">832 × 1216<br><span style="color:#64748b">Вертикаль</span></button>
+      <button type="button" class="preset-btn" data-w="1024" data-h="1024">1024 × 1024<br><span style="color:#64748b">Квадрат</span></button>
+      <button type="button" class="preset-btn" data-w="1216" data-h="832">1216 × 832<br><span style="color:#64748b">Горизонталь</span></button>
+      <button type="button" class="preset-btn" data-w="768" data-h="1344">768 × 1344<br><span style="color:#64748b">Портрет 9:16</span></button>
+    </div>
+    <div class="res-inputs">
+      <div>
+        <span style="font-size:10px; color:#64748b; display:block; margin-bottom:3px;">Ширина</span>
+        <input id="inp-width" type="number" value="832" step="64" min="256" max="2048" />
+      </div>
+      <span style="color:#64748b; padding-top:16px;">×</span>
+      <div>
+        <span style="font-size:10px; color:#64748b; display:block; margin-bottom:3px;">Высота</span>
+        <input id="inp-height" type="number" value="1216" step="64" min="256" max="2048" />
+      </div>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label class="field-label" for="inp-batch">Количество генераций</label>
+      <span id="vram-hint" style="font-size:11px; color:#64748b;">VRAM: авто</span>
+    </div>
+    <input id="inp-batch" type="number" value="1" min="1" max="100" step="1" />
+    <div id="batch-warn" class="vram-warn"></div>
+  </div>
+
+  <div class="control-group">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label class="field-label" for="inp-steps">Качество проработки</label>
+      <span id="steps-val" style="font-size:12px; font-weight:700; color:#fb923c;">28</span>
+    </div>
+    <input id="inp-steps" type="range" value="28" min="10" max="50" step="1" />
+    <div class="steps-presets">
+      <button type="button" class="preset-btn step-preset" data-s="18">18<br><span style="color:#64748b">Быстро</span></button>
+      <button type="button" class="preset-btn step-preset active" data-s="28">28<br><span style="color:#64748b">Стандарт</span></button>
+      <button type="button" class="preset-btn step-preset" data-s="36">36<br><span style="color:#64748b">Детали</span></button>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label class="field-label" for="inp-cfg">Точность запроса (CFG)</label>
+      <span id="cfg-val" style="font-size:12px; font-weight:700; color:#fb923c;">5.0</span>
+    </div>
+    <input id="inp-cfg" type="range" value="5" min="1" max="12" step="0.5" />
+  </div>
+
+  <div class="two-col">
+    <div class="control-group">
+      <label class="field-label" for="sel-sampler">Сэмплер</label>
+      <select id="sel-sampler"><option value="euler_ancestral">euler_ancestral</option></select>
+    </div>
+    <div class="control-group">
+      <label class="field-label" for="sel-scheduler">Планировщик</label>
+      <select id="sel-scheduler"><option value="normal">normal</option></select>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label class="field-label" for="inp-seed">Зерно генерации (Seed)</label>
+      <span id="seed-mode-hint" style="font-size:11px; color:#64748b;">Случайное</span>
+    </div>
+    <div class="seed-row">
+      <input id="inp-seed" type="number" placeholder="Случайно (-1)" value="" />
+      <button type="button" id="btn-seed-rand" class="icon-btn" title="Случайный сид">🎲</button>
+      <button type="button" id="btn-seed-lock" class="icon-btn" title="Зафиксировать текущий сид">🔓</button>
+    </div>
+  </div>
+
+  <div style="margin-top:auto; padding-top:10px; border-top:1px solid #1e2330; display:flex; flex-direction:column; gap:6px;">
+    <button type="button" id="btn-copy-cfg" class="btn-sec" style="width:100%; font-size:12px; padding:8px;">📋 Копировать конфигурацию</button>
+    <button type="button" id="btn-copy-vars" class="btn-sec" style="width:100%; font-size:12px; padding:8px;">📑 Копировать все вариации</button>
+  </div>
+</aside>

@@ -1,0 +1,50 @@
+﻿* { box-sizing: border-box; margin: 0; padding: 0; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+body {
+  background: #0b0d11; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif;
+  height: 100vh; width: 100vw; overflow: hidden; display: flex; flex-direction: column;
+}
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 20px; background: #12151c; border-bottom: 1px solid #1e2330; flex-shrink: 0;
+}
+.header-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+h1 { font-size: 19px; font-weight: 700; color: #f8fafc; }
+
+button {
+  border: none; border-radius: 7px; color: #fff; font-weight: 600; font-size: 13px;
+  cursor: pointer; padding: 8px 15px; transition: background 0.15s, opacity 0.15s, border-color 0.15s;
+}
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-green { background: #166534; border: 1px solid #22c55e44; }
+.btn-green:hover:not(:disabled) { background: #15803d; }
+.btn-red { background: #991b1b; border: 1px solid #ef444444; }
+.btn-red:hover:not(:disabled) { background: #b91c1c; }
+.btn-wait { background: #854d0e; border: 1px solid #eab30844; cursor: wait; }
+.btn-sec { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; }
+.btn-sec:hover:not(:disabled) { background: #293548; }
+.btn-primary {
+  width: 100%; padding: 12px; font-size: 14px;
+  background: linear-gradient(135deg, #ea580c, #d97706);
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.25);
+}
+.btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #f97316, #f59e0b); }
+.btn-stop-gen {
+  width: 100%; padding: 12px; font-size: 14px;
+  background: linear-gradient(135deg, #b91c1c, #991b1b);
+  box-shadow: 0 4px 14px rgba(185, 28, 28, 0.3);
+}
+.btn-stop-gen:hover:not(:disabled) { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.btn-mini { padding: 3px 9px; font-size: 11px; background: #1e293b; color: #cbd5e1; border-radius: 5px; }
+.btn-mini:hover { background: #334155; }
+
+.exe-badge {
+  font-family: 'Cascadia Code', monospace; font-size: 12px; color: #94a3b8;
+  background: #0b0d11; padding: 7px 12px; border-radius: 6px; border: 1px solid #1e2330;
+  max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
