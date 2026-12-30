@@ -4,7 +4,13 @@ import { persistUiSettings } from "./settings.js";
 let activeMeta = null, scale = 1, panX = 0, panY = 0, panning = false, moved = false, startX = 0, startY = 0;
 
 function applyTransform() {
-  if ($("lb-img")) $("lb-img").style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+  const img = $("lb-img"), area = $("lb-img-area");
+  if (!img || !area) return;
+  const maxX = Math.abs(area.clientWidth - img.offsetWidth * scale) / 2;
+  const maxY = Math.abs(area.clientHeight - img.offsetHeight * scale) / 2;
+  panX = Math.min(maxX, Math.max(-maxX, panX));
+  panY = Math.min(maxY, Math.max(-maxY, panY));
+  img.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
   if ($("lb-zoom-badge")) $("lb-zoom-badge").textContent = Math.round(scale * 100) + "%";
 }
 function resetTransform() { scale = 1; panX = 0; panY = 0; applyTransform(); }
@@ -57,3 +63,4 @@ export function openImageViewer(src, meta) {
 
 export function closeImageViewer() { $("lightbox")?.classList.remove("open"); }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeImageViewer(); });
+

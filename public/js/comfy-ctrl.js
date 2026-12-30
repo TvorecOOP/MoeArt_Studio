@@ -78,3 +78,7 @@ export function bindComfyControls() {
     }
   };
 }
+
+document.addEventListener("click", (e) => {
+  if (e.target?.id === "btn-open-media") tauriInvoke("open_media_folder").catch(() => {});
+});

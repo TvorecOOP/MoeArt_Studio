@@ -67,7 +67,9 @@ pub async fn generate_direct(
                 if filename.is_empty() { continue; }
                 let url = format!("{}/view?filename={}&subfolder={}&type={}", comfy_url, filename, img["subfolder"].as_str().unwrap_or(""), img["type"].as_str().unwrap_or("output"));
                 let bytes = client.get(&url).send().await.map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
-                let file_tag = if images_arr.len() > 1 { format!("{}_{}", prompt_id, idx + 1) } else { prompt_id.clone() };
+                let date_prefix = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
+                let base_tag = if images_arr.len() > 1 { format!("{}_{}", prompt_id, idx + 1) } else { prompt_id.clone() };
+                let file_tag = format!("{}_{}", date_prefix, base_tag);
                 let out_path = target_dir.join(format!("{}.png", file_tag));
                 tokio::fs::write(&out_path, &bytes).await.map_err(|e| e.to_string())?;
                 let _ = tokio::fs::write(out_path.with_extension("json"), serde_json::to_string(&meta_json).unwrap_or_default()).await;
@@ -81,3 +83,4 @@ pub async fn generate_direct(
     push_log("ERR", "TIME", "Таймаут ожидания (300 сек)");
     Err("Таймаут генерации".into())
 }
+

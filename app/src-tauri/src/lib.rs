@@ -28,8 +28,8 @@ pub fn run() {
             start_comfy, stop_comfy, comfy_status, read_comfy_logs, generate_direct,
             get_app_logs, get_comfy_exe, pick_comfy_exe, get_models, get_ui_settings,
             save_ui_settings, get_vram_gb, interrupt_comfy, get_sampler_info,
-            list_media, read_media_b64, create_media_folder, move_media_file,
-            favorite_media_file, delete_media_file
+            list_media, read_media_b64, open_media_folder, create_media_folder, move_media_file,
+            favorite_media_file, delete_media_file, save_ref_history, list_ref_history
         ])
         .setup(|_app| {
             push_log("INFO", "NET", "Запуск фонового LAN-сервера (порт 8000)...");

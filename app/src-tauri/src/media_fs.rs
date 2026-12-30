@@ -27,7 +27,7 @@ pub async fn list_media(rel_path: String) -> Result<Value, String> {
         while let Ok(Some(entry)) = rd.next_entry().await {
             let name = entry.file_name().to_string_lossy().to_string();
             if let Ok(ft) = entry.file_type().await {
-                if ft.is_dir() {
+                if ft.is_dir() && !name.starts_with('.') {
                     folders.push(name);
                 } else if ft.is_file() && name.to_lowercase().ends_with(".png") {
                     let modified = entry.metadata().await.ok().and_then(|m| m.modified().ok())
@@ -54,4 +54,14 @@ pub async fn read_media_b64(rel_path: String, file_name: String) -> Result<Strin
     let safe_name = Path::new(&file_name).file_name().ok_or("Некорректное имя файла")?;
     let bytes = tokio::fs::read(dir.join(safe_name)).await.map_err(|e| e.to_string())?;
     Ok(format!("data:image/png;base64,{}", general_purpose::STANDARD.encode(&bytes)))
+}
+
+#[tauri::command]
+pub fn open_media_folder() -> Result<(), String> {
+    let dir = resolve_safe_subpath("")?;
+    std::process::Command::new("explorer")
+        .arg(dir)
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }

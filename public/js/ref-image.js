@@ -1,43 +1,44 @@
-﻿import { $ } from "./core.js";
-import { openImageViewer } from "./lightbox.js";
+﻿import { $, tauriInvoke } from "./core.js";
+import { openRefViewer } from "./ref-viewer.js";
 
 let currentRefSrc = null;
 let currentRefMeta = null;
 
+async function applyRefDataUrl(dataUrl, fileName = "reference.png", saveToHistory = false) {
+  currentRefSrc = dataUrl;
+  const probe = new Image();
+  probe.onload = () => {
+    currentRefMeta = { width: probe.naturalWidth, height: probe.naturalHeight, modelName: fileName };
+    if ($("rv-img") && $("ref-lightbox")?.classList.contains("open")) {
+      $("rv-img").src = dataUrl;
+      $("rv-res").innerHTML = `<span>Разрешение:</span><b>${probe.naturalWidth} × ${probe.naturalHeight}</b>`;
+    }
+  };
+  probe.src = dataUrl;
+  $("ref-preview").src = dataUrl;
+  $("ref-preview").style.display = "block";
+  $("ref-placeholder").style.display = "none";
+  $("btn-ref-clear").style.display = "inline-block";
+
+  if (saveToHistory) {
+    try {
+      await tauriInvoke("save_ref_history", { dataUrl, origName: fileName });
+      if ($("ref-lightbox")?.classList.contains("open")) openRefViewer(dataUrl, currentRefMeta || {}, applyRefDataUrl);
+    } catch {}
+  }
+}
+
 function setRefImage(file) {
   if (!file || !file.type.startsWith("image/")) return;
   const reader = new FileReader();
-  reader.onload = () => {
-    currentRefSrc = reader.result;
-    const probe = new Image();
-    probe.onload = () => {
-      currentRefMeta = {
-        width: probe.naturalWidth,
-        height: probe.naturalHeight,
-        modelName: file.name,
-        steps: "—",
-        cfg: 0,
-        sampler: "Исходник",
-        scheduler: "—",
-        seed: "—",
-      };
-    };
-    probe.src = currentRefSrc;
-    $("ref-preview").src = currentRefSrc;
-    $("ref-preview").style.display = "block";
-    $("ref-placeholder").style.display = "none";
-    $("btn-ref-clear").style.display = "inline-block";
-  };
+  reader.onload = () => applyRefDataUrl(reader.result, file.name, true);
   reader.readAsDataURL(file);
 }
 
 function clearRefImage() {
-  currentRefSrc = null;
-  currentRefMeta = null;
-  $("inp-ref-file").value = "";
-  $("ref-preview").src = "";
-  $("ref-preview").style.display = "none";
-  $("ref-placeholder").style.display = "block";
+  currentRefSrc = null; currentRefMeta = null;
+  $("inp-ref-file").value = ""; $("ref-preview").src = "";
+  $("ref-preview").style.display = "none"; $("ref-placeholder").style.display = "block";
   $("btn-ref-clear").style.display = "none";
 }
 
@@ -50,15 +51,11 @@ export function bindRefImageControls() {
   inp.onchange = () => { if (inp.files?.[0]) setRefImage(inp.files[0]); };
 
   drop.onclick = () => {
-    if (currentRefSrc) openImageViewer(currentRefSrc, currentRefMeta || {});
+    if (currentRefSrc) openRefViewer(currentRefSrc, currentRefMeta || {}, applyRefDataUrl);
     else inp.click();
   };
 
   box.ondragover = (e) => { e.preventDefault(); box.classList.add("dragover"); };
   box.ondragleave = () => box.classList.remove("dragover");
-  box.ondrop = (e) => {
-    e.preventDefault();
-    box.classList.remove("dragover");
-    if (e.dataTransfer?.files?.[0]) setRefImage(e.dataTransfer.files[0]);
-  };
+  box.ondrop = (e) => { e.preventDefault(); box.classList.remove("dragover"); if (e.dataTransfer?.files?.[0]) setRefImage(e.dataTransfer.files[0]); };
 }
