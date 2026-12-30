@@ -181,6 +181,105 @@
     .lvl-WARN { color: #facc15; } .lvl-ERR { color: #f87171; font-weight: bold; }
     .lvl-WAIT { color: #c084fc; } .lvl-NET { color: #2dd4bf; }
     #comfy-log { color: #cbd5e1; }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(7, 9, 13, 0.92);
+      backdrop-filter: blur(8px);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 20px; gap: 14px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-close {
+      position: absolute; top: 16px; right: 20px;
+      background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+      width: 36px; height: 36px; padding: 0; border-radius: 50%;
+      font-size: 16px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .lightbox-close:hover { background: #334155; color: #fff; }
+    .lightbox-img-wrap {
+      flex: 1; min-height: 0; width: 100%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lightbox-img-wrap img {
+      max-width: 92vw; max-height: 74vh;
+      object-fit: contain; border-radius: 10px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+    }
+    .lightbox-bar {
+      width: 100%; max-width: 1040px;
+      background: #12151c; border: 1px solid #262d3d; border-radius: 10px;
+      padding: 12px 16px; display: flex; align-items: center;
+      justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .meta-pill {
+      background: #0b0d11; border: 1px solid #1e2330; border-radius: 6px;
+      padding: 5px 10px; font-size: 12px; color: #cbd5e1;
+    }
+    .meta-pill span { color: #64748b; margin-right: 4px; }
+    .meta-pill b { color: #f8fafc; font-weight: 600; }
+    .right-drawer {
+      width: 340px; height: 100%; background: #12151c; border-left: 1px solid #1e2330;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+    }
+    .right-drawer.collapsed { display: none; }
+    .drawer-handle-right {
+      width: 14px; height: 100%; padding: 0;
+      background: rgba(255, 255, 255, 0.015);
+      border: none; border-left: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 10px 0 0 10px;
+      color: rgba(148, 163, 184, 0.35);
+      font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .drawer-handle-right:hover {
+      background: rgba(255, 255, 255, 0.055);
+      border-left-color: rgba(249, 115, 22, 0.35);
+      color: #f97316;
+    }
+    .gal-toolbar { display: flex; gap: 6px; align-items: center; }
+    .gal-path-bar {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      background: #0b0d11; border: 1px solid #1e2330; border-radius: 6px;
+      padding: 5px 8px; font-size: 11px; color: #94a3b8;
+    }
+    .crumb { cursor: pointer; color: #cbd5e1; font-weight: 600; }
+    .crumb:hover { color: #f97316; text-decoration: underline; }
+    .gal-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+    .gal-folders { display: flex; flex-direction: column; gap: 4px; }
+    .folder-item {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      background: #181d27; border: 1px solid #262c3a; border-radius: 7px;
+      font-size: 12px; font-weight: 600; color: #f8fafc; cursor: pointer;
+    }
+    .folder-item:hover { background: #1e293b; border-color: #475569; }
+    .folder-item.fav { color: #f87171; border-color: rgba(248, 113, 113, 0.25); }
+    .folder-item.fav:hover { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.45); }
+    .gal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .gal-card {
+      position: relative; background: #0b0d11; border: 1px solid #1e2330;
+      border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 4; cursor: zoom-in;
+    }
+    .gal-card:hover { border-color: #f97316; }
+    .gal-card.cut { opacity: 0.45; border-style: dashed; border-color: #facc15; }
+    .gal-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ctx-menu {
+      position: fixed; z-index: 100000; background: #161b24; border: 1px solid #334155;
+      border-radius: 8px; padding: 4px; min-width: 165px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7); display: none; flex-direction: column; gap: 2px;
+    }
+    .ctx-menu.open { display: flex; }
+    .ctx-item {
+      background: transparent; border: none; border-radius: 5px; padding: 7px 10px;
+      text-align: left; font-size: 12px; font-weight: 500; color: #e2e8f0; cursor: pointer;
+    }
+    .ctx-item:hover { background: #263042; }
+    .ctx-item.danger { color: #f87171; }
+    .ctx-item.danger:hover { background: rgba(248, 113, 113, 0.15); }
   </style>
 </head><body>
   <header>
@@ -337,8 +436,55 @@
             <button id="btn-copy-comfy" class="btn-mini">Копировать</button>
           </div>
           <div id="comfy-log" class="terminal-body"></div>
-        </div>
+                </div>
       </div>
+    </div>
+
+    <div class="drawer-wrap">
+      <button id="btn-right-handle" class="drawer-handle-right" title="Свернуть или развернуть историю генераций">›</button>
+      <aside id="drawer-history" class="right-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #1e2330;">
+          <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8;">История генераций</span>
+          <button type="button" id="btn-gal-refresh" class="btn-mini" title="Обновить папку">↻</button>
+        </div>
+
+        <div class="gal-toolbar">
+          <button type="button" id="btn-gal-back" class="btn-mini" title="На уровень выше" disabled>⬅ Назад</button>
+          <button type="button" id="btn-gal-new-folder" class="btn-mini" style="flex:1;">📁 + Папка</button>
+          <button type="button" id="btn-gal-paste" class="btn-mini" style="display:none; background:#854d0e; color:#fef08a;">📋 Вставить</button>
+        </div>
+
+        <div id="gal-new-folder-box" style="display:none; gap:6px;">
+          <input id="inp-new-folder" type="text" placeholder="Имя новой папки..." style="padding:6px 8px; font-size:12px;" />
+          <button type="button" id="btn-create-folder-ok" class="btn-mini" style="background:#166534; color:#fff;">ОК</button>
+          <button type="button" id="btn-create-folder-cancel" class="btn-mini">✕</button>
+        </div>
+
+        <div id="gal-breadcrumbs" class="gal-path-bar"></div>
+
+        <div class="gal-scroll">
+          <div id="gal-folders" class="gal-folders"></div>
+          <div id="gal-grid" class="gal-grid"></div>
+          <div id="gal-empty" style="color:#475569; font-size:12px; text-align:center; padding:20px 0; display:none;">Папка пуста</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="gal-ctx-menu" class="ctx-menu">
+    <button type="button" id="ctx-fav" class="ctx-item">❤️ В избранное</button>
+    <button type="button" id="ctx-cut" class="ctx-item">✂ Вырезать</button>
+    <button type="button" id="ctx-del" class="ctx-item danger">🗑 Удалить</button>
+  </div>
+
+  <div id="lightbox" class="lightbox">
+    <button type="button" id="lb-close" class="lightbox-close" title="Закрыть (Esc)">✕</button>
+    <div id="lb-img-area" class="lightbox-img-wrap">
+      <img id="lb-img" />
+    </div>
+    <div class="lightbox-bar">
+      <div id="lb-meta" class="meta-tags"></div>
+      <button type="button" id="lb-repeat" class="btn-primary" style="width:auto; padding:9px 18px; font-size:13px;">🔁 Повторить (кроме модели)</button>
     </div>
   </div>
 

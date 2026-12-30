@@ -335,6 +335,113 @@ async fn interrupt_comfy() -> Result<String, String> {
     Ok("interrupted".into())
 }
 
+fn media_root_dir() -> std::path::PathBuf {
+    std::path::PathBuf::from(r"C:\Users\Admin\Desktop\Services\MoeArtStudio\media")
+}
+
+fn resolve_safe_subpath(rel: &str) -> Result<std::path::PathBuf, String> {
+    let base = media_root_dir();
+    let _ = std::fs::create_dir_all(&base);
+    let _ = std::fs::create_dir_all(base.join("Избранное"));
+    let mut target = base.clone();
+    for part in rel.replace('\\', "/").split('/') {
+        let p = part.trim();
+        if p.is_empty() || p == "." { continue; }
+        if p == ".." || p.contains(':') { return Err("Недопустимый путь".into()); }
+        target.push(p);
+    }
+    Ok(target)
+}
+
+#[tauri::command]
+async fn list_media(rel_path: String) -> Result<Value, String> {
+    let dir = resolve_safe_subpath(&rel_path)?;
+    let _ = tokio::fs::create_dir_all(&dir).await;
+    let mut folders: Vec<String> = Vec::new();
+    let mut files: Vec<Value> = Vec::new();
+
+    if let Ok(mut rd) = tokio::fs::read_dir(&dir).await {
+        while let Ok(Some(entry)) = rd.next_entry().await {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if let Ok(ft) = entry.file_type().await {
+                if ft.is_dir() {
+                    folders.push(name);
+                } else if ft.is_file() && name.to_lowercase().ends_with(".png") {
+                    let path = entry.path();
+                    let modified = entry.metadata().await.ok()
+                        .and_then(|m| m.modified().ok())
+                        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                        .map(|d| d.as_secs()).unwrap_or(0);
+                    let meta: Value = tokio::fs::read_to_string(path.with_extension("json")).await.ok()
+                        .and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_else(|| json!({}));
+                    files.push(json!({ "name": name, "modified": modified, "meta": meta }));
+                }
+            }
+        }
+    }
+    folders.sort_by(|a, b| {
+        if a == "Избранное" { std::cmp::Ordering::Less }
+        else if b == "Избранное" { std::cmp::Ordering::Greater }
+        else { a.to_lowercase().cmp(&b.to_lowercase()) }
+    });
+    files.sort_by(|a, b| b["modified"].as_u64().unwrap_or(0).cmp(&a["modified"].as_u64().unwrap_or(0)));
+    Ok(json!({ "folders": folders, "files": files }))
+}
+
+#[tauri::command]
+async fn read_media_b64(rel_path: String, file_name: String) -> Result<String, String> {
+    let dir = resolve_safe_subpath(&rel_path)?;
+    let safe_name = Path::new(&file_name).file_name().ok_or("Некорректное имя файла")?;
+    let bytes = tokio::fs::read(dir.join(safe_name)).await.map_err(|e| e.to_string())?;
+    Ok(format!("data:image/png;base64,{}", general_purpose::STANDARD.encode(&bytes)))
+}
+
+#[tauri::command]
+async fn create_media_folder(rel_path: String, folder_name: String) -> Result<(), String> {
+    let clean: String = folder_name.trim().chars()
+        .filter(|c| !['\\', '/', ':', '*', '?', '"', '<', '>', '|'].contains(c)).collect();
+    if clean.is_empty() || clean == "." || clean == ".." { return Err("Некорректное имя папки".into()); }
+    let dir = resolve_safe_subpath(&rel_path)?;
+    tokio::fs::create_dir_all(dir.join(clean)).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn move_media_file(src_rel: String, dst_rel: String, file_name: String) -> Result<(), String> {
+    let src_dir = resolve_safe_subpath(&src_rel)?;
+    let dst_dir = resolve_safe_subpath(&dst_rel)?;
+    let _ = tokio::fs::create_dir_all(&dst_dir).await;
+    let safe_name = Path::new(&file_name).file_name().ok_or("Некорректное имя")?;
+    let src_png = src_dir.join(safe_name);
+    let dst_png = dst_dir.join(safe_name);
+    tokio::fs::rename(&src_png, &dst_png).await.map_err(|e| e.to_string())?;
+    let src_json = src_png.with_extension("json");
+    if src_json.exists() { let _ = tokio::fs::rename(&src_json, dst_png.with_extension("json")).await; }
+    Ok(())
+}
+
+#[tauri::command]
+async fn favorite_media_file(src_rel: String, file_name: String) -> Result<(), String> {
+    let src_dir = resolve_safe_subpath(&src_rel)?;
+    let fav_dir = resolve_safe_subpath("Избранное")?;
+    let safe_name = Path::new(&file_name).file_name().ok_or("Некорректное имя")?;
+    let src_png = src_dir.join(safe_name);
+    let dst_png = fav_dir.join(safe_name);
+    tokio::fs::copy(&src_png, &dst_png).await.map_err(|e| e.to_string())?;
+    let src_json = src_png.with_extension("json");
+    if src_json.exists() { let _ = tokio::fs::copy(&src_json, dst_png.with_extension("json")).await; }
+    Ok(())
+}
+
+#[tauri::command]
+async fn delete_media_file(rel_path: String, file_name: String) -> Result<(), String> {
+    let dir = resolve_safe_subpath(&rel_path)?;
+    let safe_name = Path::new(&file_name).file_name().ok_or("Некорректное имя")?;
+    let png = dir.join(safe_name);
+    let _ = tokio::fs::remove_file(&png).await;
+    let _ = tokio::fs::remove_file(png.with_extension("json")).await;
+    Ok(())
+}
+
 #[tauri::command]
 async fn get_sampler_info() -> Result<Value, String> {
     let client = Client::builder().timeout(Duration::from_secs(3)).build().map_err(|e| e.to_string())?;
@@ -390,6 +497,7 @@ async fn generate_direct(
     sampler: Option<String>,
     scheduler: Option<String>,
     seed: Option<i64>,
+    save_rel_path: Option<String>,
 ) -> Result<Value, String> {
     push_log("INFO", "WORK", "Загрузка графа sdxl_simple_example.json...");
 
@@ -505,9 +613,22 @@ async fn generate_direct(
                 .or_else(|| outputs.as_object().and_then(|o| o.values().next()))
                 .ok_or("Нет выходной ноды")?;
             let images_arr = node["images"].as_array().ok_or("Нет массива images")?;
-            let media_dir = r"C:\Users\Admin\Desktop\Services\MoeArtStudio\media";
-            let _ = tokio::fs::create_dir_all(media_dir).await;
+                        let target_dir = resolve_safe_subpath(save_rel_path.as_deref().unwrap_or(""))?;
+            let _ = tokio::fs::create_dir_all(&target_dir).await;
             let mut results_b64: Vec<String> = Vec::new();
+
+            let meta_json = json!({
+                "width": w,
+                "height": h,
+                "modelName": model.as_deref().unwrap_or("По умолчанию"),
+                "steps": st,
+                "cfg": cfg_val,
+                "sampler": smp_val,
+                "scheduler": sch_val,
+                "seed": actual_seed,
+                "prompt": prompt,
+                "negative": negative
+            });
 
             for (idx, img) in images_arr.iter().enumerate() {
                 let filename = img["filename"].as_str().unwrap_or_default();
@@ -523,8 +644,9 @@ async fn generate_direct(
                 } else {
                     prompt_id.clone()
                 };
-                let out_path = format!(r"{}\{}.png", media_dir, file_tag);
+                let out_path = target_dir.join(format!("{}.png", file_tag));
                 tokio::fs::write(&out_path, &bytes).await.map_err(|e| e.to_string())?;
+                let _ = tokio::fs::write(out_path.with_extension("json"), serde_json::to_string(&meta_json).unwrap_or_default()).await;
 
                 let size_kb = bytes.len() / 1024;
                 push_log("OK", "DISK", format!("Сохранено: {}.png ({} КБ)", file_tag, size_kb));
@@ -568,7 +690,13 @@ pub fn run() {
             save_ui_settings,
             get_vram_gb,
             interrupt_comfy,
-            get_sampler_info
+            get_sampler_info,
+            list_media,
+            read_media_b64,
+            create_media_folder,
+            move_media_file,
+            favorite_media_file,
+            delete_media_file
         ])
         .setup(|_app| {
             push_log("INFO", "NET", "Запуск фонового LAN-сервера (порт 8000)...");

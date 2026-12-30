@@ -469,7 +469,7 @@ $("btn-generate").onclick = async () => {
 
       const res = await tauriInvoke("generate_direct", {
         prompt, negative, model: model || null, width, height,
-        batchSize: 1, steps, cfg, sampler, scheduler, seed: currentSeed
+        batchSize: 1, steps, cfg, sampler, scheduler, seed: currentSeed, saveRelPath: currentGalleryPath
       });
 
       const images = (res && Array.isArray(res.images)) ? res.images : [];
@@ -478,15 +478,32 @@ $("btn-generate").onclick = async () => {
         $("inp-seed").value = res.seed;
       }
 
-      if (images.length > 0) {
+            if (images.length > 0) {
         $("placeholder-text").style.display = "none";
+        const selEl = $("model-select");
+        const modelLabel = (selEl && selEl.selectedIndex >= 0) ? selEl.options[selEl.selectedIndex].textContent : (model || "По умолчанию");
+        const shotMeta = {
+          width,
+          height,
+          modelName: modelLabel,
+          steps,
+          cfg,
+          sampler,
+          scheduler,
+          seed: (res && res.seed !== undefined) ? res.seed : "",
+          prompt,
+          negative
+        };
         images.forEach((src) => {
           const img = document.createElement("img");
           img.src = src;
+          img.style.cursor = "zoom-in";
+          img.title = "Нажмите для просмотра и параметров";
+          img.addEventListener("click", () => openImageViewer(src, shotMeta));
           grid.appendChild(img);
           completedCount++;
         });
-        grid.className = completedCount > 1 ? "results-grid multi" : "results-grid single";
+        grid.className = completedCount > 1 ? "results-grid multi" : "results-grid single"; refreshGallery();
       }
       if (abortRequested) break;
     }
@@ -616,3 +633,438 @@ function updateConnectedDevices(list = []) {
     });
   }
 }
+
+
+// Продвинутый просмотрщик (Zoom колёсиком, Pan ЛКМ/ПКМ, закрытие по фону и Esc)
+let activeViewerMeta = null;
+let viewScale = 1;
+let viewPanX = 0;
+let viewPanY = 0;
+let isPanning = false;
+let panMoved = false;
+let panStartX = 0;
+let panStartY = 0;
+
+function applyViewerTransform() {
+  const img = document.getElementById("lb-img");
+  if (!img) return;
+  img.style.transform = "translate(" + viewPanX + "px, " + viewPanY + "px) scale(" + viewScale + ")";
+  const zoomBadge = document.getElementById("lb-zoom-badge");
+  if (zoomBadge) zoomBadge.textContent = Math.round(viewScale * 100) + "%";
+}
+
+function resetViewerTransform() {
+  viewScale = 1;
+  viewPanX = 0;
+  viewPanY = 0;
+  applyViewerTransform();
+}
+
+function ensureLightboxDom() {
+  let wrap = document.getElementById("lightbox");
+  if (wrap && wrap.dataset.pro === "1") return;
+  if (wrap) wrap.remove();
+
+  const style = document.createElement("style");
+  style.textContent = [
+    ".lightbox { position: fixed; inset: 0; z-index: 99999; background: rgba(7, 9, 13, 0.94); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 12px; user-select: none; }",
+    ".lightbox.open { display: flex; }",
+    ".lightbox-top { position: absolute; top: 16px; right: 20px; z-index: 20; display: flex; align-items: center; gap: 8px; }",
+    ".lb-zoom-pill { background: #12151c; border: 1px solid #262d3d; color: #94a3b8; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; cursor: pointer; }",
+    ".lb-zoom-pill:hover { color: #f8fafc; border-color: #475569; }",
+    ".lightbox-close { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; }",
+    ".lightbox-close:hover { background: #334155; color: #fff; }",
+    ".lightbox-img-wrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: grab; position: relative; }",
+    ".lightbox-img-wrap.grabbing { cursor: grabbing; }",
+    ".lightbox-img-wrap img { max-width: 90vw; max-height: 75vh; object-fit: contain; border-radius: 10px; box-shadow: 0 16px 48px rgba(0,0,0,0.75); transform-origin: center center; will-change: transform; }",
+    ".lightbox-bar { width: 100%; max-width: 1080px; z-index: 20; background: #12151c; border: 1px solid #262d3d; border-radius: 10px; padding: 11px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; flex-shrink: 0; }",
+    ".meta-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }",
+    ".meta-pill { background: #0b0d11; border: 1px solid #1e2330; border-radius: 6px; padding: 5px 10px; font-size: 12px; color: #cbd5e1; }",
+    ".meta-pill span { color: #64748b; margin-right: 4px; }",
+    ".meta-pill b { color: #f8fafc; font-weight: 600; }"
+  ].join("\n");
+  document.head.appendChild(style);
+
+  wrap = document.createElement("div");
+  wrap.id = "lightbox";
+  wrap.dataset.pro = "1";
+  wrap.className = "lightbox";
+  wrap.innerHTML = [
+    '<div class="lightbox-top">',
+    '  <div id="lb-zoom-badge" class="lb-zoom-pill" title="Сбросить масштаб (100%)">100%</div>',
+    '  <button type="button" id="lb-close" class="lightbox-close" title="Закрыть (Esc)">✕</button>',
+    '</div>',
+    '<div id="lb-img-area" class="lightbox-img-wrap">',
+    '  <img id="lb-img" draggable="false" />',
+    '</div>',
+    '<div class="lightbox-bar">',
+    '  <div id="lb-meta" class="meta-tags"></div>',
+    '  <button type="button" id="lb-repeat" class="btn-primary" style="width:auto; padding:9px 18px; font-size:13px;">🔁 Повторить (кроме модели)</button>',
+    '</div>'
+  ].join("\n");
+  document.body.appendChild(wrap);
+
+  const area = document.getElementById("lb-img-area");
+  const img = document.getElementById("lb-img");
+
+  document.getElementById("lb-close").onclick = closeImageViewer;
+  document.getElementById("lb-zoom-badge").onclick = resetViewerTransform;
+  img.ondblclick = (e) => {
+    e.stopPropagation();
+    resetViewerTransform();
+  };
+
+  wrap.oncontextmenu = (e) => e.preventDefault();
+
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = area.getBoundingClientRect();
+    const cx = e.clientX - (rect.left + rect.width / 2);
+    const cy = e.clientY - (rect.top + rect.height / 2);
+
+    const factor = e.deltaY < 0 ? 1.15 : (1 / 1.15);
+    const nextScale = Math.min(6, Math.max(0.5, viewScale * factor));
+    const ratio = nextScale / viewScale;
+
+    viewPanX = cx - (cx - viewPanX) * ratio;
+    viewPanY = cy - (cy - viewPanY) * ratio;
+    viewScale = nextScale;
+    applyViewerTransform();
+  }, { passive: false });
+
+  area.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 && e.button !== 2) return;
+    e.preventDefault();
+    isPanning = true;
+    panMoved = false;
+    panStartX = e.clientX - viewPanX;
+    panStartY = e.clientY - viewPanY;
+    area.classList.add("grabbing");
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!isPanning) return;
+    const dx = e.clientX - panStartX;
+    const dy = e.clientY - panStartY;
+    if (Math.abs(dx - viewPanX) > 3 || Math.abs(dy - viewPanY) > 3) {
+      panMoved = true;
+    }
+    viewPanX = dx;
+    viewPanY = dy;
+    applyViewerTransform();
+  });
+
+  window.addEventListener("mouseup", (e) => {
+    if (!isPanning) return;
+    isPanning = false;
+    area.classList.remove("grabbing");
+    if (!panMoved && e.target !== img) {
+      closeImageViewer();
+    }
+  });
+
+  document.getElementById("lb-repeat").onclick = () => {
+    if (!activeViewerMeta) return;
+    const m = activeViewerMeta;
+    $("inp-width").value = m.width;
+    $("inp-height").value = m.height;
+    $("inp-steps").value = m.steps;
+    $("inp-cfg").value = m.cfg;
+    if ([...$("sel-sampler").options].some((o) => o.value === m.sampler)) $("sel-sampler").value = m.sampler;
+    if ([...$("sel-scheduler").options].some((o) => o.value === m.scheduler)) $("sel-scheduler").value = m.scheduler;
+    if (m.seed !== "" && m.seed !== null && m.seed !== undefined) {
+      $("inp-seed").value = m.seed;
+      seedLocked = true;
+      updateSeedLockUi();
+    }
+    if (m.prompt) $("prompt").value = m.prompt;
+    if (m.negative !== undefined) $("negative").value = m.negative;
+    persistUiSettings();
+    closeImageViewer();
+    $("gen-status").textContent = "Параметры кадра (кроме модели) подставлены в форму ✓";
+    $("gen-status").style.color = "#38bdf8";
+  };
+}
+
+function openImageViewer(src, meta) {
+  ensureLightboxDom();
+  activeViewerMeta = meta || {};
+  resetViewerTransform();
+  document.getElementById("lb-img").src = src;
+
+  const pills = [
+    ["Разрешение", (meta.width || 832) + " × " + (meta.height || 1216)],
+    ["Модель", meta.modelName || "—"],
+    ["Качество проработки", meta.steps || 28],
+    ["Точность (CFG)", Number(meta.cfg || 5).toFixed(1)],
+    ["Сэмплер", meta.sampler || "euler_ancestral"],
+    ["Планировщик", meta.scheduler || "normal"],
+    ["Сид (Seed)", (meta.seed !== "" && meta.seed !== undefined) ? meta.seed : "—"]
+  ];
+
+  document.getElementById("lb-meta").innerHTML = pills
+    .map(([k, v]) => '<div class="meta-pill"><span>' + k + ':</span><b>' + escapeHtml(String(v)) + '</b></div>')
+    .join("");
+
+  document.getElementById("lightbox").classList.add("open");
+}
+
+function closeImageViewer() {
+  const lb = document.getElementById("lightbox");
+  if (lb) lb.classList.remove("open");
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeImageViewer();
+});
+
+// === ПРАВАЯ ПАНЕЛЬ: ИСТОРИЯ ГЕНЕРАЦИЙ И ФАЙЛОВЫЙ МЕНЕДЖЕР MEDIA ===
+let currentGalleryPath = "";
+let cutClipboard = null; // { srcRel, fileName }
+let ctxTargetFile = null;
+
+if ($("btn-right-handle")) {
+  $("btn-right-handle").onclick = () => {
+    const drawer = $("drawer-history");
+    const handle = $("btn-right-handle");
+    const isCollapsed = drawer.classList.toggle("collapsed");
+    handle.textContent = isCollapsed ? "‹" : "›";
+  };
+}
+
+function renderBreadcrumbs() {
+  const bar = $("gal-breadcrumbs");
+  if (!bar) return;
+  const parts = currentGalleryPath ? currentGalleryPath.split("/").filter(Boolean) : [];
+  let html = '<span class="crumb" data-path="">media</span>';
+  let acc = "";
+  parts.forEach((p) => {
+    acc = acc ? (acc + "/" + p) : p;
+    html += ' <span>/</span> <span class="crumb" data-path="' + escapeHtml(acc) + '">' + escapeHtml(p) + '</span>';
+  });
+  bar.innerHTML = html;
+  bar.querySelectorAll(".crumb").forEach((el) => {
+    el.onclick = () => {
+      currentGalleryPath = el.dataset.path;
+      refreshGallery();
+    };
+  });
+  if ($("btn-gal-back")) {
+    $("btn-gal-back").disabled = parts.length === 0;
+  }
+}
+
+if ($("btn-gal-back")) {
+  $("btn-gal-back").onclick = () => {
+    if (!currentGalleryPath) return;
+    const parts = currentGalleryPath.split("/").filter(Boolean);
+    parts.pop();
+    currentGalleryPath = parts.join("/");
+    refreshGallery();
+  };
+}
+
+if ($("btn-gal-refresh")) {
+  $("btn-gal-refresh").onclick = () => refreshGallery();
+}
+
+if ($("btn-gal-new-folder")) {
+  $("btn-gal-new-folder").onclick = () => {
+    $("gal-new-folder-box").style.display = "flex";
+    $("inp-new-folder").value = "";
+    $("inp-new-folder").focus();
+  };
+}
+
+if ($("btn-create-folder-cancel")) {
+  $("btn-create-folder-cancel").onclick = () => {
+    $("gal-new-folder-box").style.display = "none";
+  };
+}
+
+async function submitNewFolder() {
+  const name = $("inp-new-folder").value.trim();
+  if (!name) return;
+  try {
+    await tauriInvoke("create_media_folder", { relPath: currentGalleryPath, folderName: name });
+    $("gal-new-folder-box").style.display = "none";
+    refreshGallery();
+  } catch (e) {
+    $("gen-status").textContent = "Ошибка создания папки: " + e;
+    $("gen-status").style.color = "#f87171";
+  }
+}
+
+if ($("btn-create-folder-ok")) $("btn-create-folder-ok").onclick = submitNewFolder;
+if ($("inp-new-folder")) {
+  $("inp-new-folder").onkeydown = (e) => {
+    if (e.key === "Enter") submitNewFolder();
+    if (e.key === "Escape") $("gal-new-folder-box").style.display = "none";
+  };
+}
+
+function updatePasteButton() {
+  const btn = $("btn-gal-paste");
+  if (!btn) return;
+  if (cutClipboard && cutClipboard.srcRel !== currentGalleryPath) {
+    btn.style.display = "inline-block";
+    btn.title = "Переместить " + cutClipboard.fileName + " сюда";
+  } else {
+    btn.style.display = "none";
+  }
+}
+
+if ($("btn-gal-paste")) {
+  $("btn-gal-paste").onclick = async () => {
+    if (!cutClipboard) return;
+    try {
+      await tauriInvoke("move_media_file", {
+        srcRel: cutClipboard.srcRel,
+        dstRel: currentGalleryPath,
+        fileName: cutClipboard.fileName
+      });
+      cutClipboard = null;
+      updatePasteButton();
+      refreshGallery();
+    } catch (e) {
+      $("gen-status").textContent = "Ошибка перемещения: " + e;
+      $("gen-status").style.color = "#f87171";
+    }
+  };
+}
+
+function hideCtxMenu() {
+  const menu = $("gal-ctx-menu");
+  if (menu) menu.classList.remove("open");
+}
+
+document.addEventListener("click", hideCtxMenu);
+
+function isInsideFavorites() {
+  return currentGalleryPath === "Избранное" || currentGalleryPath.startsWith("Избранное/");
+}
+
+function openCtxMenu(x, y, fileName) {
+  ctxTargetFile = fileName;
+  const menu = $("gal-ctx-menu");
+  const favBtn = $("ctx-fav");
+  if (!menu) return;
+  if (favBtn) {
+    favBtn.textContent = isInsideFavorites() ? "💔 Убрать из избранного" : "❤️ В избранное";
+  }
+  menu.classList.add("open");
+  const mw = 200;
+  const mh = 115;
+  menu.style.left = Math.min(window.innerWidth - mw, x) + "px";
+  menu.style.top = Math.min(window.innerHeight - mh, y) + "px";
+}
+
+if ($("ctx-fav")) {
+  $("ctx-fav").onclick = async () => {
+    if (!ctxTargetFile) return;
+    try {
+      if (isInsideFavorites()) {
+        await tauriInvoke("delete_media_file", {
+          relPath: currentGalleryPath,
+          fileName: ctxTargetFile
+        });
+        $("gen-status").textContent = "Убрано из Избранного";
+        $("gen-status").style.color = "#94a3b8";
+      } else {
+        await tauriInvoke("favorite_media_file", {
+          srcRel: currentGalleryPath,
+          fileName: ctxTargetFile
+        });
+        $("gen-status").textContent = "Добавлено в Избранное ❤️";
+        $("gen-status").style.color = "#f87171";
+      }
+      refreshGallery();
+    } catch {}
+  };
+}
+
+if ($("ctx-cut")) {
+  $("ctx-cut").onclick = () => {
+    if (!ctxTargetFile) return;
+    cutClipboard = { srcRel: currentGalleryPath, fileName: ctxTargetFile };
+    updatePasteButton();
+    refreshGallery();
+  };
+}
+
+if ($("ctx-del")) {
+  $("ctx-del").onclick = async () => {
+    if (!ctxTargetFile) return;
+    try {
+      await tauriInvoke("delete_media_file", {
+        relPath: currentGalleryPath,
+        fileName: ctxTargetFile
+      });
+      if (cutClipboard && cutClipboard.srcRel === currentGalleryPath && cutClipboard.fileName === ctxTargetFile) {
+        cutClipboard = null;
+        updatePasteButton();
+      }
+      refreshGallery();
+    } catch {}
+  };
+}
+
+async function refreshGallery() {
+  const foldersBox = $("gal-folders");
+  const gridBox = $("gal-grid");
+  const emptyBox = $("gal-empty");
+  if (!foldersBox || !gridBox) return;
+
+  renderBreadcrumbs();
+  updatePasteButton();
+
+  try {
+    const data = await tauriInvoke("list_media", { relPath: currentGalleryPath });
+    const folders = Array.isArray(data?.folders) ? data.folders : [];
+    const files = Array.isArray(data?.files) ? data.files : [];
+
+    foldersBox.innerHTML = "";
+    folders.forEach((f) => {
+      const div = document.createElement("div");
+      const isFav = (currentGalleryPath === "" && f === "Избранное");
+      div.className = isFav ? "folder-item fav" : "folder-item";
+      div.textContent = (isFav ? "❤️ " : "📁 ") + f;
+      div.onclick = () => {
+        currentGalleryPath = currentGalleryPath ? (currentGalleryPath + "/" + f) : f;
+        refreshGallery();
+      };
+      foldersBox.appendChild(div);
+    });
+
+    gridBox.innerHTML = "";
+    if (emptyBox) {
+      emptyBox.style.display = (folders.length === 0 && files.length === 0) ? "block" : "none";
+    }
+
+    for (const fileObj of files) {
+      const card = document.createElement("div");
+      const isCut = cutClipboard && cutClipboard.srcRel === currentGalleryPath && cutClipboard.fileName === fileObj.name;
+      card.className = isCut ? "gal-card cut" : "gal-card";
+
+      const img = document.createElement("img");
+      img.alt = fileObj.name;
+      card.appendChild(img);
+      gridBox.appendChild(card);
+
+      tauriInvoke("read_media_b64", { relPath: currentGalleryPath, fileName: fileObj.name })
+        .then((b64) => {
+          img.src = b64;
+          card.onclick = () => openImageViewer(b64, fileObj.meta || {});
+        })
+        .catch(() => {});
+
+      card.oncontextmenu = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openCtxMenu(e.clientX, e.clientY, fileObj.name);
+      };
+    }
+  } catch {}
+}
+
+refreshGallery();
