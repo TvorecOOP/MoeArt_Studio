@@ -1,4 +1,5 @@
-﻿import { $, tauriInvoke, escapeHtml, sharedState } from "./core.js";
+﻿import { persistUiSettings } from "./settings.js";
+import { $, tauriInvoke, escapeHtml, sharedState } from "./core.js";
 import { openImageViewer } from "./lightbox.js";
 
 export const galState = { cutClipboard: null, ctxTargetFile: null };
@@ -59,6 +60,7 @@ export async function refreshGallery() {
   if (!foldersBox || !gridBox) return;
   const seq = ++loadSeq, targetPath = sharedState.currentGalleryPath;
   renderBreadcrumbs(); updatePasteButton();
+  persistUiSettings();
   try {
     const data = await tauriInvoke("list_media", { relPath: targetPath });
     if (seq !== loadSeq) return;
@@ -89,3 +91,4 @@ export async function refreshGallery() {
     if (seq === loadSeq) gridBox.replaceChildren(...cards.filter(Boolean));
   } catch {}
 }
+

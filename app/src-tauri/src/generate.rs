@@ -2,6 +2,7 @@
 use reqwest::Client;
 use serde_json::{json, Value};
 use std::time::Duration;
+use crate::comfy_upload::upload_ref_to_comfy;
 use crate::logger::push_log;
 use crate::media_fs::resolve_safe_subpath;
 use crate::workflow::{build_workflow, GenParams};
@@ -12,37 +13,39 @@ pub async fn generate_direct(
     width: Option<u64>, height: Option<u64>, batch_size: Option<u64>,
     steps: Option<u64>, cfg: Option<f64>, sampler: Option<String>,
     scheduler: Option<String>, seed: Option<i64>, save_rel_path: Option<String>,
+    ref_image_b64: Option<String>, denoise: Option<f64>,
 ) -> Result<Value, String> {
+    let client = Client::builder().timeout(Duration::from_secs(600)).build().map_err(|e| e.to_string())?;
+    let comfy_url = "http://127.0.0.1:8188";
+
+    let ref_image_name = match ref_image_b64 {
+        Some(ref data) if !data.trim().is_empty() => {
+            push_log("NET", "UPLOAD", "Загрузка исходного фото в ComfyUI...");
+            Some(upload_ref_to_comfy(&client, comfy_url, data).await?)
+        }
+        _ => None,
+    };
+
     let p = GenParams {
         prompt, negative, model,
-        width: width.unwrap_or(832),
-        height: height.unwrap_or(1216),
+        width: width.unwrap_or(832), height: height.unwrap_or(1216),
         batch_size: batch_size.unwrap_or(1).max(1),
         steps: steps.unwrap_or(28).clamp(5, 60),
         cfg: cfg.unwrap_or(5.0).clamp(1.0, 20.0),
         sampler: sampler.unwrap_or_else(|| "euler_ancestral".into()),
         scheduler: scheduler.unwrap_or_else(|| "normal".into()),
-        seed,
+        seed, ref_image_name, denoise: denoise.unwrap_or(0.60).clamp(0.10, 1.0),
     };
 
     let (wf, actual_seed) = build_workflow(&p).await?;
     push_log("INFO", "PARAMS", format!("{}x{} | Шаги: {} | CFG: {:.1} | {}/{} | Seed: {}", p.width, p.height, p.steps, p.cfg, p.sampler, p.scheduler, actual_seed));
 
-    let client = Client::builder().timeout(Duration::from_secs(600)).build().map_err(|e| e.to_string())?;
-    let comfy_url = "http://127.0.0.1:8188";
-
-    push_log("NET", "POST", format!("Отправка POST {}/prompt...", comfy_url));
     let resp: Value = client.post(format!("{}/prompt", comfy_url))
         .json(&json!({"prompt": wf, "client_id": "moeart-desktop"}))
-        .send().await.map_err(|e| { let err = format!("Сбой соединения с ComfyUI: {}", e); push_log("ERR", "NET", &err); err })?
+        .send().await.map_err(|e| format!("Сбой соединения с ComfyUI: {}", e))?
         .json().await.map_err(|e| e.to_string())?;
 
-    let prompt_id = resp["prompt_id"].as_str().ok_or_else(|| {
-        let err = format!("Некорректный ответ ComfyUI: {}", resp);
-        push_log("ERR", "COMFY", &err);
-        err
-    })?.to_string();
-
+    let prompt_id = resp["prompt_id"].as_str().ok_or_else(|| format!("Некорректный ответ ComfyUI: {}", resp))?.to_string();
     push_log("OK", "QUEUE", format!("Задача в очереди. ID: {}", prompt_id));
 
     for i in 1..300 {
@@ -80,7 +83,5 @@ pub async fn generate_direct(
         }
         if i % 3 == 0 { push_log("WAIT", "GPU", format!("Сэмплирование KSampler... {} сек", i)); }
     }
-    push_log("ERR", "TIME", "Таймаут ожидания (300 сек)");
     Err("Таймаут генерации".into())
 }
-

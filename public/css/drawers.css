@@ -70,3 +70,10 @@ input[type="range"]::-webkit-slider-thumb {
 }
 .icon-btn:hover { background: #1e293b; border-color: #475569; }
 .icon-btn.locked { background: #ea580c22; border-color: #ea580c; color: #fb923c; }
+
+.control-group.disabled-group {
+  opacity: 0.38;
+  pointer-events: none;
+  filter: grayscale(0.6);
+  transition: opacity 0.2s, filter 0.2s;
+}

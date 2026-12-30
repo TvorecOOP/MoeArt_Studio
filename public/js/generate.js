@@ -1,7 +1,8 @@
-﻿import { $, tauriInvoke, sharedState } from "./core.js";
+﻿import { $, tauriInvoke, sharedState, uiLog } from "./core.js";
 import { openImageViewer } from "./lightbox.js";
 import { refreshGallery } from "./gallery.js";
 import { pollAppLogs } from "./logs.js";
+import { getRefImageDataUrl } from "./ref-image.js";
 
 let isGenerating = false;
 let abortRequested = false;
@@ -42,13 +43,13 @@ export function bindGenerateButton() {
     const totalCount = Math.max(1, parseInt($("inp-batch").value, 10) || 1);
     const rawSeed = $("inp-seed").value.trim();
     const baseSeed = (sharedState.seedLocked && rawSeed !== "") ? parseInt(rawSeed, 10) : -1;
+    const refImg = getRefImageDataUrl();
+    const denoise = parseFloat($("inp-denoise")?.value) || 0.60;
 
-    isGenerating = true;
-    abortRequested = false;
-    setGenerateButtonState("running");
+    if (refImg) uiLog("INFO", `Запуск img2img (denoise=${denoise.toFixed(2)})...`);
 
-    const grid = $("results-grid");
-    grid.innerHTML = "";
+    isGenerating = true; abortRequested = false; setGenerateButtonState("running");
+    const grid = $("results-grid"); grid.innerHTML = "";
     let completedCount = 0;
 
     try {
@@ -62,7 +63,9 @@ export function bindGenerateButton() {
 
         const res = await tauriInvoke("generate_direct", {
           prompt, negative, model: model || null, width, height,
-          batchSize: 1, steps, cfg, sampler, scheduler, seed: currentSeed, saveRelPath: sharedState.currentGalleryPath,
+          batchSize: 1, steps, cfg, sampler, scheduler, seed: currentSeed,
+          saveRelPath: sharedState.currentGalleryPath,
+          refImageB64: refImg || null, denoise,
         });
 
         const images = Array.isArray(res?.images) ? res.images : [];
@@ -86,19 +89,15 @@ export function bindGenerateButton() {
         if (abortRequested) break;
       }
 
-      if (abortRequested) {
-        $("gen-status").textContent = completedCount > 0 ? `Прервано. Успело сохраниться: ${completedCount} из ${totalCount}` : "Генерация прервана пользователем.";
-        $("gen-status").style.color = "#facc15";
-      } else {
-        $("gen-status").textContent = `Готово! Сохранено изображений: ${completedCount}`;
-        $("gen-status").style.color = "#4ade80";
-      }
+      $("gen-status").textContent = abortRequested
+        ? (completedCount > 0 ? `Прервано. Успело сохраниться: ${completedCount} из ${totalCount}` : "Генерация прервана пользователем.")
+        : `Готово! Сохранено изображений: ${completedCount}`;
+      $("gen-status").style.color = abortRequested ? "#facc15" : "#4ade80";
     } catch (e) {
       $("gen-status").textContent = abortRequested ? "Генерация прервана." : ("Ошибка: " + e);
       $("gen-status").style.color = abortRequested ? "#facc15" : "#f87171";
     } finally {
-      isGenerating = false; abortRequested = false; setGenerateButtonState("idle");
-      pollAppLogs();
+      isGenerating = false; abortRequested = false; setGenerateButtonState("idle"); pollAppLogs();
     }
   };
 }

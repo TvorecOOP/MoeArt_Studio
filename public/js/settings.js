@@ -2,7 +2,7 @@
 
 export const uiState = {
   lastModel: "", resByModel: {}, stepsByModel: {}, cfgByModel: {},
-  samplerByModel: {}, schedulerByModel: {}, batchSize: 1,
+  samplerByModel: {}, schedulerByModel: {}, batchSize: 1, lastGalleryPath: "",
 };
 
 export function updateBatchWarning() {
@@ -63,5 +63,7 @@ export async function persistUiSettings() {
 export async function initUiSettings() {
   try { const saved = await tauriInvoke("get_ui_settings"); if (saved && typeof saved === "object") Object.assign(uiState, saved); } catch {}
   $("inp-batch").value = uiState.batchSize || 1;
+  sharedState.currentGalleryPath = uiState.lastGalleryPath || "";
   applySettingsForModel(uiState.lastModel); updateBatchWarning(); updateSeedLockUi();
 }
+

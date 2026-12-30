@@ -62,6 +62,19 @@
     <input id="inp-cfg" type="range" value="5" min="1" max="12" step="0.5" />
   </div>
 
+  <div class="control-group">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label class="field-label" for="inp-denoise">Сила изменения фото (Denoise)</label>
+      <span id="denoise-val" style="font-size:12px; font-weight:700; color:#fb923c;">0.60</span>
+    </div>
+    <input id="inp-denoise" type="range" value="0.6" min="0.15" max="1" step="0.05" />
+    <div class="steps-presets">
+      <button type="button" class="preset-btn denoise-preset" data-d="0.35">0.35<br><span style="color:#64748b">Лёгкая</span></button>
+      <button type="button" class="preset-btn denoise-preset active" data-d="0.6">0.60<br><span style="color:#64748b">Средняя</span></button>
+      <button type="button" class="preset-btn denoise-preset" data-d="0.8">0.80<br><span style="color:#64748b">Сильная</span></button>
+    </div>
+  </div>
+
   <div class="two-col">
     <div class="control-group">
       <label class="field-label" for="sel-sampler">Сэмплер</label>
@@ -91,3 +104,4 @@
     <button type="button" id="btn-copy-comfy" class="btn-sec" style="width:100%; font-size:12px; padding:8px;">🖥 Копировать серверный лог</button>
   </div>
 </aside>
+

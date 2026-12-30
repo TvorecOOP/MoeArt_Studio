@@ -81,3 +81,18 @@ export function bindParamsUi(onRefreshLists) {
     try { await navigator.clipboard.writeText(text); flashCopyBtn($("btn-copy-vars"), "Все вариации скопированы ✓"); } catch {}
   };
 }
+
+document.addEventListener("input", (e) => {
+  if (e.target?.id === "inp-denoise") {
+    const v = parseFloat(e.target.value).toFixed(2);
+    if ($("denoise-val")) $("denoise-val").textContent = v;
+    document.querySelectorAll(".denoise-preset").forEach((b) => b.classList.toggle("active", Number(b.dataset.d) === Number(v)));
+  }
+});
+document.addEventListener("click", (e) => {
+  const btn = e.target?.closest(".denoise-preset");
+  if (btn && $("inp-denoise")) {
+    $("inp-denoise").value = btn.dataset.d;
+    $("inp-denoise").dispatchEvent(new Event("input", { bubbles: true }));
+  }
+});

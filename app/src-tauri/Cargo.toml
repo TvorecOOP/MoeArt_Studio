@@ -14,13 +14,14 @@ tauri-build = { version = "2", features = [] }
 chrono = "0.4"
 rfd = "0.15"
 base64 = "0.22"
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.12", features = ["json", "multipart"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 moeart_core = { path = "../../core", package = "core" }
 tokio = { version = "1", features = ["full"] }
 
 [workspace]
+
 
 
 

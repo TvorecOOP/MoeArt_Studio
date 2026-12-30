@@ -1,6 +1,7 @@
 ﻿mod comfy_info;
 mod comfy_logs;
 mod comfy_proc;
+mod comfy_upload;
 mod config;
 mod generate;
 mod logger;

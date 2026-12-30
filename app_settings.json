@@ -3,8 +3,10 @@
   "ui": {
     "batchSize": 1,
     "cfgByModel": {
+      "__default__": 5,
       "waiNSFWIllustrious_v140.safetensors": 5
     },
+    "lastGalleryPath": "",
     "lastModel": "waiNSFWIllustrious_v140.safetensors",
     "resByModel": {
       "__default__": {
@@ -17,9 +19,11 @@
       }
     },
     "samplerByModel": {
+      "__default__": "euler_ancestral",
       "waiNSFWIllustrious_v140.safetensors": "euler_ancestral"
     },
     "schedulerByModel": {
+      "__default__": "normal",
       "waiNSFWIllustrious_v140.safetensors": "normal"
     },
     "stepsByModel": {
