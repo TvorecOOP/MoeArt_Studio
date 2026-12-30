@@ -60,12 +60,20 @@
           </div>
           <div id="log" class="terminal-body"></div>
         </div>
-        <div class="terminal">
+
+        <div id="ref-box" class="ref-box">
           <div class="terminal-header">
-            <span>КОНСОЛЬ // СЕРВЕР COMFYUI И ВИДЕОКАРТА</span>
-            <button id="btn-copy-comfy" class="btn-mini">Копировать</button>
+            <span>ИСХОДНОЕ ИЗОБРАЖЕНИЕ (IMG2IMG)</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="btn-ref-pick" class="btn-mini">📂 Загрузить фото</button>
+              <button type="button" id="btn-ref-clear" class="btn-mini" style="display:none; color:#f87171;">✕</button>
+            </div>
           </div>
-          <div id="comfy-log" class="terminal-body"></div>
+          <input id="inp-ref-file" type="file" accept="image/*" style="display:none;" />
+          <div id="ref-drop-area" class="ref-drop-area">
+            <div id="ref-placeholder" class="ref-placeholder">Нажмите «Загрузить фото» или перетащите картинку сюда</div>
+            <img id="ref-preview" class="ref-preview" style="display:none;" title="Нажмите для полноэкранного просмотра" />
+          </div>
         </div>
       </div>
     </div>

@@ -1,5 +1,19 @@
 ﻿export const $ = (id) => document.getElementById(id);
 
+export function uiLog(level, msg) {
+  const el = $("log");
+  if (!el) return;
+  const now = new Date().toTimeString().slice(0, 8);
+  const div = document.createElement("div");
+  div.className = "log-line";
+  div.innerHTML = `<span style="color:#64748b">${now}.000</span> | <span class="lvl-${level}">${level.padEnd(5)}</span> | <span style="color:#94a3b8">UI    </span> | ${escapeHtml(String(msg))}`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+window.addEventListener("error", (e) => uiLog("ERR", `${e.message} (${e.filename?.split("/").pop()}:${e.lineno})`));
+window.addEventListener("unhandledrejection", (e) => uiLog("ERR", `Promise: ${e.reason}`));
+
 export async function tauriInvoke(cmd, args = {}) {
   const t = window["__TAURI__"];
   if (t?.core?.invoke) return await t.core.invoke(cmd, args);
@@ -12,33 +26,29 @@ export function escapeHtml(str) {
 }
 
 export const sharedState = {
-  seedLocked: false,
-  lastUsedSeed: null,
-  currentGalleryPath: "",
-  detectedVramGb: 0,
-  recommendedMaxBatch: 0,
+  seedLocked: false, lastUsedSeed: null, currentGalleryPath: "",
+  detectedVramGb: 0, recommendedMaxBatch: 0,
 };
 
 export function updateSeedLockUi() {
-  const btn = $("btn-seed-lock");
-  const hint = $("seed-mode-hint");
+  const btn = $("btn-seed-lock"), hint = $("seed-mode-hint");
   if (!btn || !hint) return;
   btn.classList.toggle("locked", sharedState.seedLocked);
   btn.textContent = sharedState.seedLocked ? "🔒" : "🔓";
-  if (sharedState.seedLocked) {
-    hint.textContent = "Зафиксировано";
-    hint.style.color = "#fb923c";
-  } else {
-    hint.textContent = "Случайное";
-    hint.style.color = "#64748b";
-  }
+  hint.textContent = sharedState.seedLocked ? "Зафиксировано" : "Случайное";
+  hint.style.color = sharedState.seedLocked ? "#fb923c" : "#64748b";
 }
 
 export async function loadPartials() {
-  const [leftHtml, rightHtml] = await Promise.all([
-    fetch("/partials/left-drawer.html").then((r) => r.text()),
-    fetch("/partials/right-drawer.html").then((r) => r.text()),
+  const [leftRes, rightRes] = await Promise.all([
+    fetch("/partials/left-drawer.html"),
+    fetch("/partials/right-drawer.html"),
   ]);
-  $("slot-left-drawer").innerHTML = leftHtml;
-  $("slot-right-drawer").innerHTML = rightHtml;
+  if (!leftRes.ok || !rightRes.ok) throw new Error(`Partials HTTP ${leftRes.status}/${rightRes.status}`);
+  $("slot-left-drawer").innerHTML = await leftRes.text();
+  $("slot-right-drawer").innerHTML = await rightRes.text();
 }
+
+document.addEventListener("contextmenu", (e) => {
+  if (!e.target.closest("textarea, input, .gal-card, #lightbox")) e.preventDefault();
+});

@@ -1,7 +1,7 @@
 ﻿import { $, tauriInvoke, sharedState } from "./core.js";
 import { openImageViewer } from "./lightbox.js";
 import { refreshGallery } from "./gallery.js";
-import { pollAppLogs, pollComfyLog } from "./logs.js";
+import { pollAppLogs } from "./logs.js";
 
 let isGenerating = false;
 let abortRequested = false;
@@ -98,7 +98,7 @@ export function bindGenerateButton() {
       $("gen-status").style.color = abortRequested ? "#facc15" : "#f87171";
     } finally {
       isGenerating = false; abortRequested = false; setGenerateButtonState("idle");
-      pollAppLogs(); pollComfyLog();
+      pollAppLogs();
     }
   };
 }

@@ -18,62 +18,32 @@ export async function pollAppLogs() {
     if (Array.isArray(lines) && lines.length !== lastAppLogCount) {
       lastAppLogCount = lines.length;
       const el = $("log");
-      el.innerHTML = lines.map(formatLogLine).join("");
-      el.scrollTop = el.scrollHeight;
-    }
-  } catch {}
-}
-
-let lastComfyLogText = "";
-export async function pollComfyLog() {
-  try {
-    const text = await tauriInvoke("read_comfy_logs");
-    if (text && text !== lastComfyLogText) {
-      lastComfyLogText = text;
-      const translated = text
-        .replace("=== COMFYUI LIVE TELEMETRY", "=== ЖИВАЯ ТЕЛЕМЕТРИЯ COMFYUI")
-        .replace("VRAM свободно:", "Видеопамять свободно:");
-      const el = $("comfy-log");
-      el.textContent = translated;
-      el.scrollTop = el.scrollHeight;
+      if (el) { el.innerHTML = lines.map(formatLogLine).join(""); el.scrollTop = el.scrollHeight; }
     }
   } catch {}
 }
 
 export function bindLogCopyButtons() {
-  [
-    ["btn-copy-app", "log"],
-    ["btn-copy-comfy", "comfy-log"],
-  ].forEach(([btnId, sourceId]) => {
-    $(btnId).onclick = async () => {
-      const text = $(sourceId).innerText || "";
+  $("btn-copy-app").onclick = async () => {
+    const text = $("log")?.innerText || "";
+    try {
+      await navigator.clipboard.writeText(text);
+      const orig = $("btn-copy-app").textContent;
+      $("btn-copy-app").textContent = "Скопировано ✓";
+      setTimeout(() => { $("btn-copy-app").textContent = orig; }, 1500);
+    } catch {}
+  };
+
+  if ($("btn-copy-comfy")) {
+    $("btn-copy-comfy").onclick = async () => {
       try {
-        await navigator.clipboard.writeText(text);
-        const orig = $(btnId).textContent;
-        $(btnId).textContent = "Скопировано ✓";
-        setTimeout(() => { $(btnId).textContent = orig; }, 1500);
+        const text = await tauriInvoke("read_comfy_logs");
+        await navigator.clipboard.writeText(text || "Лог пуст");
+        const btn = $("btn-copy-comfy"), orig = btn.textContent;
+        btn.textContent = "Лог сервера скопирован ✓";
+        btn.style.borderColor = "#4ade80"; btn.style.color = "#4ade80";
+        setTimeout(() => { btn.textContent = orig; btn.style.borderColor = ""; btn.style.color = ""; }, 1500);
       } catch {}
     };
-  });
-}
-
-export function updateConnectedDevices(list = []) {
-  const sel = $("sel-devices");
-  const lbl = $("devices-label");
-  if (!sel || !lbl) return;
-  lbl.textContent = "📱 Устройства (" + list.length + "):";
-  sel.innerHTML = "";
-  if (list.length === 0) {
-    const opt = document.createElement("option");
-    opt.value = "";
-    opt.textContent = "Нет подключённых устройств";
-    sel.appendChild(opt);
-  } else {
-    list.forEach((dev) => {
-      const opt = document.createElement("option");
-      opt.value = dev.id || dev.ip || dev;
-      opt.textContent = dev.name ? (dev.name + " (" + dev.ip + ")") : String(dev);
-      sel.appendChild(opt);
-    });
   }
 }
