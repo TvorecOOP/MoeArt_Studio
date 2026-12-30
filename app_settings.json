@@ -1,0 +1,16 @@
+{
+  "comfy_exe": "E:\\Programs\\Comfy Desktop\\Comfy Desktop.exe",
+  "ui": {
+    "batchSize": 1,
+    "lastModel": "",
+    "resByModel": {
+      "__default__": {
+        "height": 1216,
+        "width": 832
+      }
+    },
+    "stepsByModel": {
+      "__default__": 28
+    }
+  }
+}

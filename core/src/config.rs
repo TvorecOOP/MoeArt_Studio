@@ -1,5 +1,6 @@
 ﻿use std::env;
 
+#[derive(Clone)]
 pub struct Config {
     pub port: u16,
     pub db_path: String,
@@ -22,3 +23,4 @@ impl Config {
         }
     }
 }
+
