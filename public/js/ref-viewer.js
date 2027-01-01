@@ -1,4 +1,4 @@
-﻿import { $, tauriInvoke, escapeHtml } from "./core.js";
+import { $, tauriInvoke, escapeHtml } from "./core.js";
 import {
   isInpaintActive, setInpaintEnabled, setBrushSize, setMaskTool,
   clearInpaintMask, undoMaskStroke, loadMaskForImage, syncMaskGeometry,
@@ -105,6 +105,7 @@ function ensureRefViewerDom() {
   img.onload = async () => {
     $("rv-res").innerHTML = `<span>Разрешение:</span><b>${img.naturalWidth} × ${img.naturalHeight}</b>`;
     await loadMaskForImage(activeSrc, img, area);
+    setInpaintEnabled(isInpaintActive());
     applyTransform();
   };
   wrap.oncontextmenu = (e) => e.preventDefault();

@@ -1,12 +1,13 @@
-﻿import { $, tauriInvoke } from "./core.js";
+import { $, tauriInvoke } from "./core.js";
 import { openRefViewer } from "./ref-viewer.js";
 import { loadMaskForImage, exportComfyMaskDataUrl } from "./inpaint-mask.js";
+import { isComfyOnline } from "./comfy-ctrl.js";
 
 let currentRefSrc = null;
 let currentRefMeta = null;
 
 function syncImg2ImgControlsState() {
-  const active = Boolean(currentRefSrc);
+  const active = Boolean(currentRefSrc) && isComfyOnline();
   ["inp-cfg", "inp-denoise"].forEach((id) => {
     const grp = $(id)?.closest(".control-group");
     if (grp) grp.classList.toggle("disabled-group", !active);

@@ -1,4 +1,4 @@
-﻿import { $, tauriInvoke, uiLog } from "./core.js";
+import { $, tauriInvoke, uiLog } from "./core.js";
 
 let canvas = null, ctx = null, cursorEl = null;
 let inpaintEnabled = false, brushSize = 40, toolMode = "brush";
@@ -29,6 +29,15 @@ export function hideBrushCursor() { if (cursorEl) cursorEl.style.display = "none
 export function setInpaintEnabled(flag) {
   inpaintEnabled = Boolean(flag);
   if (!inpaintEnabled) hideBrushCursor();
+  if (canvas) canvas.style.visibility = inpaintEnabled ? "visible" : "hidden";
+  const badge = $("ref-inpaint-badge");
+  if (badge) {
+    badge.textContent = inpaintEnabled ? "INPAINT: ВКЛ" : "INPAINT: ВЫКЛ";
+    badge.style.color = inpaintEnabled ? "#fb923c" : "#64748b";
+    badge.style.borderColor = inpaintEnabled ? "rgba(234, 88, 12, 0.5)" : "#334155";
+    badge.style.background = inpaintEnabled ? "rgba(234, 88, 12, 0.15)" : "#1e293b";
+  }
+  syncMiniMaskPreview();
 }
 export function setBrushSize(sz) { brushSize = Math.max(6, Math.min(180, Number(sz) || 40)); }
 export function setMaskTool(mode) { toolMode = mode === "eraser" ? "eraser" : "brush"; }
@@ -45,7 +54,7 @@ function checkCanvasHasInk() {
 export function syncMiniMaskPreview() {
   const mini = $("ref-mask-preview");
   if (!mini) return;
-  if (hasStrokes && canvas) { mini.src = canvas.toDataURL("image/png"); mini.style.display = "block"; }
+  if (inpaintEnabled && hasStrokes && canvas) { mini.src = canvas.toDataURL("image/png"); mini.style.display = "block"; }
   else { mini.style.display = "none"; mini.removeAttribute("src"); }
 }
 
@@ -160,7 +169,7 @@ export function onMaskUp() {
 }
 
 export function exportComfyMaskDataUrl() {
-  if (!canvas || !checkCanvasHasInk()) {
+  if (!inpaintEnabled || !canvas || !checkCanvasHasInk()) {
     uiLog("INFO", "Экспорт маски: активных мазков нет (режим без маски)");
     return null;
   }

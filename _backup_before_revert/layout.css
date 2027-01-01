@@ -1,0 +1,2 @@
+﻿
+.ui-locked-until-comfy { opacity: 0.42 !important; filter: grayscale(0.85) !important; pointer-events: none !important; user-select: none !important; transition: opacity 0.25s ease, filter 0.25s ease; }

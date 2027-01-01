@@ -1,7 +1,31 @@
-﻿import { $, tauriInvoke } from "./core.js";
+import { $, tauriInvoke } from "./core.js";
 import { uiState, applySettingsForModel, persistUiSettings, detectGpuLimit } from "./settings.js";
+import { getRefImageDataUrl } from "./ref-image.js";
 
 let samplerInfoLoaded = false, modelsLoaded = false, comfyState = "stopped";
+
+export function isComfyOnline() {
+  return comfyState === "running";
+}
+
+function syncComfyLockUI(isOnline) {
+  const hasRef = Boolean(getRefImageDataUrl());
+
+  document.querySelectorAll("#drawer-params .control-group").forEach((grp) => {
+    const isRefOnly = grp.querySelector("#inp-cfg, #inp-denoise");
+    if (!isOnline) {
+      grp.classList.add("disabled-group");
+    } else {
+      grp.classList.toggle("disabled-group", Boolean(isRefOnly && !hasRef));
+    }
+  });
+
+  const genBtn = $("btn-generate");
+  if (genBtn && !genBtn.classList.contains("btn-stop-gen")) {
+    genBtn.disabled = !isOnline;
+    genBtn.textContent = isOnline ? "✨ Сгенерировать изображение" : "⏳ Ожидание запуска ComfyUI...";
+  }
+}
 
 export async function loadSamplerInfo() {
   if (samplerInfoLoaded) return;
@@ -46,13 +70,16 @@ function renderToggleButton() {
   if (comfyState === "starting") {
     btn.disabled = true; btn.className = "btn-wait"; btn.textContent = "◌ Запуск ComfyUI...";
     st.textContent = "Сервер ComfyUI: ◌ ЗАПУСК..."; st.style.color = "#facc15";
+    syncComfyLockUI(false);
   } else if (comfyState === "running") {
     btn.disabled = false; btn.className = "btn-red"; btn.textContent = "■ Остановить ComfyUI";
     st.textContent = "Сервер ComfyUI: ● В СЕТИ (127.0.0.1:8188)"; st.style.color = "#4ade80";
+    syncComfyLockUI(true);
     loadModels(); loadSamplerInfo(); detectGpuLimit();
   } else {
     btn.disabled = false; btn.className = "btn-green"; btn.textContent = "▶ Запустить ComfyUI";
     st.textContent = "Сервер ComfyUI: ○ ОТКЛЮЧЕН"; st.style.color = "#f87171";
+    syncComfyLockUI(false);
   }
 }
 
@@ -62,6 +89,7 @@ export async function updateComfyStatus(force = false) {
 }
 
 export function bindComfyControls() {
+  syncComfyLockUI(false);
   $("btn-pick-exe").onclick = async () => {
     try { const p = await tauriInvoke("pick_comfy_exe"); if (p) { $("exe-path-display").textContent = p; $("exe-path-display").title = p; $("exe-path-display").style.color = "#4ade80"; } } catch {}
   };
