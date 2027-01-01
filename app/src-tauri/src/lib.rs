@@ -5,6 +5,7 @@ mod comfy_upload;
 mod config;
 mod generate;
 mod logger;
+mod mask_ops;
 mod media_fs;
 mod media_ops;
 mod workflow;
@@ -15,6 +16,7 @@ use comfy_proc::*;
 use config::*;
 use generate::*;
 use logger::*;
+use mask_ops::*;
 use media_fs::*;
 use media_ops::*;
 
@@ -30,7 +32,7 @@ pub fn run() {
             get_app_logs, get_comfy_exe, pick_comfy_exe, get_models, get_ui_settings,
             save_ui_settings, get_vram_gb, interrupt_comfy, get_sampler_info,
             list_media, read_media_b64, open_media_folder, create_media_folder, move_media_file,
-            favorite_media_file, delete_media_file, save_ref_history, list_ref_history
+            favorite_media_file, delete_media_file, save_ref_history, list_ref_history, save_image_mask, load_image_mask, delete_image_mask
         ])
         .setup(|_app| {
             push_log("INFO", "NET", "Запуск фонового LAN-сервера (порт 8000)...");
@@ -44,3 +46,4 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+

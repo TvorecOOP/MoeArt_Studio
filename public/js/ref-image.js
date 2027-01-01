@@ -1,5 +1,6 @@
 ﻿import { $, tauriInvoke } from "./core.js";
 import { openRefViewer } from "./ref-viewer.js";
+import { loadMaskForImage, exportComfyMaskDataUrl } from "./inpaint-mask.js";
 
 let currentRefSrc = null;
 let currentRefMeta = null;
@@ -15,17 +16,19 @@ function syncImg2ImgControlsState() {
 async function applyRefDataUrl(dataUrl, fileName = "reference.png", saveToHistory = false) {
   currentRefSrc = dataUrl;
   const probe = new Image();
-  probe.onload = () => {
+  probe.onload = async () => {
     currentRefMeta = { width: probe.naturalWidth, height: probe.naturalHeight, modelName: fileName };
     if ($("rv-img") && $("ref-lightbox")?.classList.contains("open")) {
+      if ($("rv-center-pick")) $("rv-center-pick").style.display = "none";
       $("rv-img").style.display = "block";
       $("rv-img").src = dataUrl;
       $("rv-res").innerHTML = `<span>Разрешение:</span><b>${probe.naturalWidth} × ${probe.naturalHeight}</b>`;
     }
+    await loadMaskForImage(dataUrl, $("rv-img") || probe, $("rv-area"));
   };
   probe.src = dataUrl;
   $("ref-preview").src = dataUrl;
-  $("ref-preview").style.display = "block";
+  $("ref-preview-wrap").style.display = "flex";
   $("ref-placeholder").style.display = "none";
   $("btn-ref-clear").style.display = "inline-block";
   syncImg2ImgControlsState();
@@ -48,8 +51,9 @@ function setRefImage(file) {
 function clearRefImage() {
   currentRefSrc = null; currentRefMeta = null;
   $("inp-ref-file").value = ""; $("ref-preview").src = "";
-  $("ref-preview").style.display = "none"; $("ref-placeholder").style.display = "block";
+  $("ref-preview-wrap").style.display = "none"; $("ref-placeholder").style.display = "block";
   $("btn-ref-clear").style.display = "none";
+  loadMaskForImage(null);
   syncImg2ImgControlsState();
 }
 
@@ -60,7 +64,6 @@ export function bindRefImageControls() {
 
   $("btn-ref-clear").onclick = (e) => { e.stopPropagation(); clearRefImage(); };
   inp.onchange = () => { if (inp.files?.[0]) setRefImage(inp.files[0]); };
-
   drop.onclick = () => openRefViewer(currentRefSrc, currentRefMeta || {}, applyRefDataUrl);
 
   box.ondragover = (e) => { e.preventDefault(); box.classList.add("dragover"); };
@@ -68,6 +71,5 @@ export function bindRefImageControls() {
   box.ondrop = (e) => { e.preventDefault(); box.classList.remove("dragover"); if (e.dataTransfer?.files?.[0]) setRefImage(e.dataTransfer.files[0]); };
 }
 
-export function getRefImageDataUrl() {
-  return currentRefSrc;
-}
+export const getRefImageDataUrl = () => currentRefSrc;
+export const getRefMaskDataUrl = () => exportComfyMaskDataUrl();

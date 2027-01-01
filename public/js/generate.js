@@ -2,7 +2,7 @@
 import { openImageViewer } from "./lightbox.js";
 import { refreshGallery } from "./gallery.js";
 import { pollAppLogs } from "./logs.js";
-import { getRefImageDataUrl } from "./ref-image.js";
+import { getRefImageDataUrl, getRefMaskDataUrl } from "./ref-image.js";
 
 let isGenerating = false;
 let abortRequested = false;
@@ -44,9 +44,10 @@ export function bindGenerateButton() {
     const rawSeed = $("inp-seed").value.trim();
     const baseSeed = (sharedState.seedLocked && rawSeed !== "") ? parseInt(rawSeed, 10) : -1;
     const refImg = getRefImageDataUrl();
+    const maskImg = refImg ? getRefMaskDataUrl() : null;
     const denoise = parseFloat($("inp-denoise")?.value) || 0.60;
 
-    if (refImg) uiLog("INFO", `Запуск img2img (denoise=${denoise.toFixed(2)})...`);
+    if (refImg) uiLog("INFO", maskImg ? `Запуск Inpaint с маской (denoise=${denoise.toFixed(2)})...` : `Запуск img2img (denoise=${denoise.toFixed(2)})...`);
 
     isGenerating = true; abortRequested = false; setGenerateButtonState("running");
     const grid = $("results-grid"); grid.innerHTML = "";
@@ -65,7 +66,7 @@ export function bindGenerateButton() {
           prompt, negative, model: model || null, width, height,
           batchSize: 1, steps, cfg, sampler, scheduler, seed: currentSeed,
           saveRelPath: sharedState.currentGalleryPath,
-          refImageB64: refImg || null, denoise,
+          refImageB64: refImg || null, maskImageB64: maskImg || null, denoise,
         });
 
         const images = Array.isArray(res?.images) ? res.images : [];
