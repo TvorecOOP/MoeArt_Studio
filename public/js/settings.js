@@ -52,7 +52,7 @@ export async function persistUiSettings() {
   const key = $("model-select").value || "__default__";
   const w = parseInt($("inp-width").value, 10) || 832, h = parseInt($("inp-height").value, 10) || 1216;
   const s = parseInt($("inp-steps").value, 10) || 28, c = parseFloat($("inp-cfg").value) || 5.0;
-  uiState.lastModel = $("model-select").value; uiState.batchSize = Math.max(1, parseInt($("inp-batch").value, 10) || 1);
+  uiState.lastModel = $("model-select").value; uiState.batchSize = Math.max(1, parseInt($("inp-batch").value, 10) || 1); uiState.lastGalleryPath = sharedState.currentGalleryPath || "";
   uiState.resByModel[key] = { width: w, height: h }; uiState.stepsByModel[key] = s; uiState.cfgByModel[key] = c;
   uiState.samplerByModel[key] = $("sel-sampler").value || "euler_ancestral";
   uiState.schedulerByModel[key] = $("sel-scheduler").value || "normal";
@@ -66,4 +66,5 @@ export async function initUiSettings() {
   sharedState.currentGalleryPath = uiState.lastGalleryPath || "";
   applySettingsForModel(uiState.lastModel); updateBatchWarning(); updateSeedLockUi();
 }
+
 
